@@ -230,6 +230,7 @@ const matches = (data.jobs || [])
      <h4>${esc(j.title)} · ${esc(j.company)}</h4>
      <p>${esc(j.location)} · ${esc(j.salary||"Not disclosed")}</p>
      <p>${esc(j.created||"")}</p>
+<p>Experience: ${esc(j.experienceLabel || "Not specified – verify")}</p>
      ${j.url?`<a class="open-link" href="${safeUrl(j.url)}" target="_blank" rel="noopener">View vacancy ↗</a>`:""}
     </div>
     <button type="button" class="secondary" data-import="${i}">
