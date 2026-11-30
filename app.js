@@ -1,4 +1,3 @@
-
 const KEY = "ramanan_ai_jobs_v1";
 const API = "https://ramanan-ai-job-search.ramanank333.workers.dev";
 const $ = s => document.querySelector(s);
@@ -6,7 +5,7 @@ const $ = s => document.querySelector(s);
 let jobs = JSON.parse(localStorage.getItem(KEY) || "[]");
 const dialog = $("#jobDialog"), form = $("#jobForm");
 
-// Companies the user has already applied to
+// Exclude employers where applications were already submitted.
 const EXCLUDED = [
  "HCLTech","Flex","Cognizant","Standard Chartered",
  "TVS Electronics","Accenture","Capgemini","TP",
@@ -16,6 +15,18 @@ const EXCLUDED = [
 ];
 
 const CITIES = ["Chennai","Bengaluru","Coimbatore","Puducherry"];
+
+const SEARCH_TERMS = [
+ "Accounts Payable",
+ "Procure to Pay",
+ "P2P",
+ "Invoice Processing",
+ "Finance Operations",
+ "Accounts Assistant",
+ "Junior Accountant",
+ "Vendor Payments",
+ "SAP Finance"
+];
 
 function save(){
  localStorage.setItem(KEY, JSON.stringify(jobs));
@@ -40,28 +51,19 @@ function render(){
  const st = $("#statusFilter").value;
 
  $("#totalCount").textContent = jobs.length;
- $("#reviewCount").textContent =
-  jobs.filter(j=>["To review","Ready to apply"].includes(j.status)).length;
- $("#appliedCount").textContent =
-  jobs.filter(j=>j.status==="Applied").length;
- $("#interviewCount").textContent =
-  jobs.filter(j=>j.status==="Interview").length;
+ $("#reviewCount").textContent = jobs.filter(j=>["To review","Ready to apply"].includes(j.status)).length;
+ $("#appliedCount").textContent = jobs.filter(j=>j.status==="Applied").length;
+ $("#interviewCount").textContent = jobs.filter(j=>j.status==="Interview").length;
 
- const filtered = jobs.filter(j=>
-  (!st || j.status===st) &&
-  [j.company,j.title,j.location,j.jobid].join(" ").toLowerCase().includes(q)
- );
+ const filtered = jobs.filter(j=>(!st || j.status===st) &&
+  [j.company,j.title,j.location,j.jobid].join(" ").toLowerCase().includes(q));
 
- $("#jobs").innerHTML = filtered.length
- ? filtered.map(j=>`
+ $("#jobs").innerHTML = filtered.length ? filtered.map(j=>`
   <article class="job">
    <div>
     <h4>${esc(j.title)} · ${esc(j.company)}</h4>
-    <p>${esc(j.location||"Location not listed")}
-    ${j.salary?" · "+esc(j.salary):""}
-    ${j.jobid?" · ID "+esc(j.jobid):""}</p>
-    <p>Status: ${esc(j.status)}
-    ${j.notes?" · "+esc(j.notes):""}</p>
+    <p>${esc(j.location||"Location not listed")}${j.salary?" · "+esc(j.salary):""}${j.jobid?" · ID "+esc(j.jobid):""}</p>
+    <p>Status: ${esc(j.status)}${j.notes?" · "+esc(j.notes):""}</p>
    </div>
    <div class="job-actions">
     ${j.url?`<a class="open-link" href="${safeUrl(j.url)}" target="_blank" rel="noopener">Open job ↗</a>`:""}
@@ -69,9 +71,7 @@ function render(){
     <button class="delete" onclick="removeJob('${j.id}')">Delete</button>
    </div>
   </article>
- `).join("")
- : `<div class="empty"><div class="empty-icon">⌕</div>
-    <h4>No matching jobs</h4><p>Add a vacancy or change your search.</p></div>`;
+ `).join("") : `<div class="empty"><div class="empty-icon">⌕</div><h4>No matching jobs</h4><p>Add a vacancy or change your search.</p></div>`;
 }
 
 function openDialog(){
@@ -114,11 +114,7 @@ window.changeStatus = id=>{
 
 $("#exportBtn").onclick = ()=>{
  const cols = ["company","title","location","salary","url","jobid","status","notes"];
- const csv = [
-  cols.join(","),
-  ...jobs.map(j=>cols.map(k=>'"'+String(j[k]||"").replace(/"/g,'""')+'"').join(","))
- ].join("\n");
-
+ const csv = [cols.join(","),...jobs.map(j=>cols.map(k=>'"'+String(j[k]||"").replace(/"/g,'""')+'"').join(","))].join("\n");
  const a = document.createElement("a");
  a.href = URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
  a.download = "Ramanan-AI-Job-Tracker.csv";
@@ -126,32 +122,33 @@ $("#exportBtn").onclick = ()=>{
  URL.revokeObjectURL(a.href);
 };
 
-// Create job search controls
+// Live search across multiple job titles and employers.
 const searchPanel = document.createElement("section");
 searchPanel.id = "liveJobSearch";
 searchPanel.innerHTML = `
  <h3>Live Job Search – Adzuna</h3>
- <p>Search AP, P2P, invoice processing and finance operations jobs.</p>
+ <p>Search AP, P2P, invoice processing and finance operations jobs across employers.</p>
  <select id="liveCity">
   ${CITIES.map(c=>`<option>${c}</option>`).join("")}
  </select>
  <select id="liveRole">
+  <option value="All relevant roles">All relevant roles</option>
   <option>Accounts Payable</option>
   <option>Procure to Pay</option>
   <option>Invoice Processing</option>
   <option>Finance Operations</option>
   <option>SAP Finance</option>
+  <option>Accounts Assistant</option>
  </select>
-
-<select id="postedWithin">
+ <select id="postedWithin">
   <option value="24">Posted in last 24 hours</option>
-  <option value="168">Posted in last 7 days</option>
-</select>
-
+  <option value="168" selected>Posted in last 7 days</option>
+ </select>
  <button id="liveSearchBtn" type="button">Search live jobs</button>
  <p id="liveMessage" role="status"></p>
  <div id="liveResults"></div>
 `;
+
 $("#jobs").parentElement.insertBefore(searchPanel,$("#jobs"));
 
 function suitable(job){
@@ -160,8 +157,9 @@ function suitable(job){
 
  if(EXCLUDED.some(x=>company.includes(x.toLowerCase()))) return false;
 
- const relevant = /account payable|accounts payable|\bap\b|procure to pay|\bp2p\b|invoice|finance operation|sap finance/.test(title);
- const senior = /manager|team lead|director|head of|vice president|senior manager/.test(title);
+ const relevant = /account payable|accounts payable|\bap\b|procure to pay|\bp2p\b|\bptp\b|invoice|finance operation|sap finance|accounts assistant|junior accountant|vendor payment/.test(title);
+
+ const senior = /senior|sr\.?\b|manager|team lead|director|head of|vice president|lead consultant|principal/.test(title);
 
  return relevant && !senior;
 }
@@ -184,111 +182,139 @@ $("#liveSearchBtn").onclick = async()=>{
  const btn = $("#liveSearchBtn");
  const message = $("#liveMessage");
  const results = $("#liveResults");
+
  const city = $("#liveCity").value;
- const role = $("#liveRole").value;
+ const selectedRole = $("#liveRole").value;
+
+ const terms = selectedRole === "All relevant roles"
+  ? SEARCH_TERMS
+  : [selectedRole];
 
  btn.disabled = true;
- message.textContent = "Searching live vacancies...";
+ message.textContent = "Searching multiple job titles across employers...";
  results.innerHTML = "";
 
  try{
-  const response = await fetch(
-   API+"/search?q="+encodeURIComponent(role)+
-   "&where="+encodeURIComponent(city)
-  );
+  const responses = await Promise.all(terms.map(async term=>{
+   const url = API+"/search?q="+encodeURIComponent(term)+
+    "&where="+encodeURIComponent(city);
 
-  if(!response.ok) throw new Error("Search service error: "+response.status);
+   const response = await fetch(url);
 
-  const data = await response.json();
-  
-const hours = Number(document.getElementById("postedWithin").value || 168);
-const now = Date.now();
-const cutoff = now - hours * 60 * 60 * 1000;
+   if(!response.ok){
+    throw new Error("Search service error: "+response.status);
+   }
 
-const matches = (data.jobs || [])
- .filter(j => {
-  const posted = Date.parse(j.created || "");
-  return suitable(j) &&
-   Number.isFinite(posted) &&
-   posted <= now &&
-   posted >= cutoff;
- })
- .sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
-  
+   return response.json();
+  }));
+
+  const allJobs = responses.flatMap(data=>data.jobs||[]);
+
+  const uniqueJobs = [...new Map(
+   allJobs.map(j=>[
+    j.jobid||j.url||(j.company+"|"+j.title),
+    j
+   ])
+  ).values()];
+
+  const hours = Number($("#postedWithin").value||168);
+  const now = Date.now();
+  const cutoff = now-hours*60*60*1000;
+
+  const matches = uniqueJobs.filter(j=>{
+   const posted = Date.parse(j.created||"");
+
+   return suitable(j) &&
+    Number.isFinite(posted) &&
+    posted<=now &&
+    posted>=cutoff;
+  }).sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
 
   if(!matches.length){
-   message.textContent = "No matching vacancies found. Try another role or city.";
+   message.textContent = "No matching recent vacancies found. Try another city or date range.";
    return;
   }
 
-  message.textContent =
-   matches.length+" matching jobs found. Review each vacancy before applying.";
+  message.textContent = matches.length+
+   " matching jobs found across "+terms.length+
+   " search terms. Review each vacancy before applying.";
 
   results.innerHTML = matches.map((j,i)=>`
    <article class="job">
     <div>
      <h4>${esc(j.title)} · ${esc(j.company)}</h4>
-     <p>${esc(j.location)} · ${esc(j.salary||"Not disclosed")}</p>
+     <p>${esc(j.location||"Location not listed")} · ${esc(j.salary||"Not disclosed")}</p>
      <p>${esc(j.created||"")}</p>
-<p>Experience: ${esc(j.experienceLabel || "Not specified – verify")}</p>
+     <p>Experience: ${esc(j.experienceLabel||"Not specified – verify")}</p>
      ${j.url?`<a class="open-link" href="${safeUrl(j.url)}" target="_blank" rel="noopener">View vacancy ↗</a>`:""}
     </div>
-    <button type="button" class="secondary" data-import="${i}">
-     Add to tracker
-    </button>
+    <button type="button" class="secondary" data-import="${i}">Add to tracker</button>
    </article>
   `).join("");
 
   results.querySelectorAll("[data-import]").forEach(button=>{
    button.onclick=()=>{
-    const job = matches[Number(button.dataset.import)];
+    const job=matches[Number(button.dataset.import)];
+
     if(addJob(job)){
      save();
-     button.textContent = "Added";
-     button.disabled = true;
+     button.textContent="Added";
+     button.disabled=true;
     }else{
-     button.textContent = "Already added";
-     button.disabled = true;
+     button.textContent="Already added";
+     button.disabled=true;
     }
    };
   });
 
  }catch(error){
-  message.textContent = "Search failed: "+error.message;
+  message.textContent = "Search failed: "+error.message+
+   ". Try again in a moment.";
  }finally{
-  btn.disabled = false;
+  btn.disabled=false;
  }
 };
 
-// Import vacancies from jobs.json
+// Import vacancies from jobs.json.
 const importBtn = document.createElement("button");
 importBtn.textContent = "Import Jobs";
 importBtn.className = "secondary";
 importBtn.id = "importJobs";
+
 $("#addJobTop").insertAdjacentElement("afterend",importBtn);
 
 importBtn.onclick = async()=>{
- importBtn.disabled = true;
- importBtn.textContent = "Importing...";
- try{
-  const response = await fetch("./jobs.json?updated="+Date.now(),{cache:"no-store"});
-  if(!response.ok) throw new Error("Could not load jobs.json");
-  const data = await response.json();
-  if(!Array.isArray(data.jobs)) throw new Error("Invalid jobs.json format");
+ importBtn.disabled=true;
+ importBtn.textContent="Importing...";
 
-  let added = 0;
+ try{
+  const response=await fetch("./jobs.json?updated="+Date.now(),{cache:"no-store"});
+
+  if(!response.ok) throw new Error("Could not load jobs.json");
+
+  const data=await response.json();
+
+  if(!Array.isArray(data.jobs)){
+   throw new Error("Invalid jobs.json format");
+  }
+
+  let added=0;
+
   for(const item of data.jobs){
-   if(!item.company || !item.title) continue;
+   if(!item.company||!item.title) continue;
    if(addJob(item)) added++;
   }
+
   save();
   alert(added+" new job(s) imported.");
+
  }catch(error){
   alert("Import failed: "+error.message);
  }finally{
-  importBtn.disabled = false;
-  importBtn.textContent = "Import Jobs";
+  importBtn.disabled=false;
+  importBtn.textContent="Import Jobs";
  }
 };
 
 render();
+  
