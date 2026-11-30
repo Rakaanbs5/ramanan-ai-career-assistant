@@ -142,6 +142,12 @@ searchPanel.innerHTML = `
   <option>Finance Operations</option>
   <option>SAP Finance</option>
  </select>
+
+<select id="postedWithin">
+  <option value="24">Posted in last 24 hours</option>
+  <option value="168">Posted in last 7 days</option>
+</select>
+
  <button id="liveSearchBtn" type="button">Search live jobs</button>
  <p id="liveMessage" role="status"></p>
  <div id="liveResults"></div>
