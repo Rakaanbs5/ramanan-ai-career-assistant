@@ -200,7 +200,21 @@ $("#liveSearchBtn").onclick = async()=>{
   if(!response.ok) throw new Error("Search service error: "+response.status);
 
   const data = await response.json();
-  const matches = (data.jobs||[]).filter(suitable);
+  
+const hours = Number(document.getElementById("postedWithin").value || 168);
+const now = Date.now();
+const cutoff = now - hours * 60 * 60 * 1000;
+
+const matches = (data.jobs || [])
+ .filter(j => {
+  const posted = Date.parse(j.created || "");
+  return suitable(j) &&
+   Number.isFinite(posted) &&
+   posted <= now &&
+   posted >= cutoff;
+ })
+ .sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
+  
 
   if(!matches.length){
    message.textContent = "No matching vacancies found. Try another role or city.";
