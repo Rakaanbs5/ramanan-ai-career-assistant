@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Ramanan AI – Career Assistant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="logo">RA</div><div><h1>Ramanan AI</h1><p>Career Assistant</p></div></div>
+  <span class="status"><i></i> Personal workspace</span>
+</header>
+<main>
+  <section class="welcome">
+    <div><p class="eyebrow">YOUR JOB SEARCH COMMAND CENTRE</p><h2>Find your next finance role.</h2>
+    <p class="muted">Track opportunities, prepare applications and keep your search organised.</p></div>
+    <button id="addJobTop" class="primary">＋ Add a job</button>
+  </section>
+  <section class="stats">
+    <article><span>Total jobs</span><strong id="totalCount">0</strong></article>
+    <article><span>To review</span><strong id="reviewCount">0</strong></article>
+    <article><span>Applied</span><strong id="appliedCount">0</strong></article>
+    <article><span>Interviews</span><strong id="interviewCount">0</strong></article>
+  </section>
+  <section class="panel">
+    <div class="section-head"><div><h3>Job tracker</h3><p class="muted">Your entries are saved in this browser on this device.</p></div>
+    <div class="actions"><button id="exportBtn" class="secondary">Export CSV</button><button id="addJob" class="primary">＋ Add job</button></div></div>
+    <div class="filters"><input id="search" placeholder="Search company, role or location"><select id="statusFilter"><option value="">All statuses</option><option>To review</option><option>Ready to apply</option><option>Applied</option><option>Interview</option><option>Rejected</option><option>Offer</option></select></div>
+    <div id="jobs" class="jobs"><div class="empty"><div class="empty-icon">⌕</div><h4>No jobs added yet</h4><p>Add a vacancy you find and Ramanan AI will help you track it.</p></div></div>
+  </section>
+  <section class="panel two-col">
+    <div><p class="eyebrow">YOUR SEARCH RULES</p><h3>Target roles</h3><p>Accounts Payable · P2P · Invoice Processing · Finance Operations · SAP</p></div>
+    <div><p class="eyebrow">PREFERENCES</p><h3>Locations & salary</h3><p>Chennai · Bengaluru · Coimbatore · Puducherry</p><p>₹2.5–3.5 LPA · 0–2 years</p></div>
+  </section>
+  <section class="notice"><strong>Important – honest automation</strong><p>This starter website is a private job-tracking dashboard, not an automatic job-board scraper or auto-submitter. It does not log in to job sites, bypass CAPTCHAs, or submit applications. Use official job links and review every application. Never store passwords, OTPs, bank details or identity documents here.</p></section>
+</main>
+<footer>Ramanan AI · Built for personal job-search organisation</footer>
+
+<dialog id="jobDialog">
+<form id="jobForm" method="dialog">
+  <div class="dialog-head"><div><p class="eyebrow">NEW OPPORTUNITY</p><h3>Add a job</h3></div><button type="button" class="x" id="closeDialog">×</button></div>
+  <label>Company<input name="company" required placeholder="e.g. Company name"></label>
+  <label>Job title<input name="title" required placeholder="e.g. Accounts Payable Associate"></label>
+  <div class="form-row"><label>Location<input name="location" placeholder="e.g. Chennai"></label><label>Salary<input name="salary" placeholder="e.g. ₹3 LPA"></label></div>
+  <label>Job link<input name="url" type="url" placeholder="https://..."></label>
+  <div class="form-row"><label>Job ID<input name="jobid" placeholder="If available"></label><label>Status<select name="status"><option>To review</option><option>Ready to apply</option><option>Applied</option><option>Interview</option><option>Rejected</option><option>Offer</option></select></label></div>
+  <label>Notes<textarea name="notes" rows="3" placeholder="Eligibility, deadline, contact or follow-up notes"></textarea></label>
+  <div class="dialog-actions"><button type="button" id="cancelDialog" class="secondary">Cancel</button><button class="primary" type="submit">Save job</button></div>
+</form>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>
