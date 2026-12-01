@@ -1,4 +1,3 @@
-
 const KEY = "ramanan_ai_jobs_v1";
 const API = "https://ramanan-ai-job-search.ramanank333.workers.dev";
 const $ = s => document.querySelector(s);
@@ -17,11 +16,28 @@ const dialog = $("#jobDialog");
 const form = $("#jobForm");
 
 const EXCLUDED = [
-  "HCLTech", "Flex", "Cognizant", "Standard Chartered",
-  "TVS Electronics", "Accenture", "Capgemini", "Teleperformance",
-  "Gradiant", "DHL", "IBM", "EXL", "Wipro", "CMA CGM",
-  "Maersk", "EY", "GEODIS", "Asbri", "Alldigi", "DLF",
-  "Willware"
+  "HCLTech",
+  "Flex",
+  "Cognizant",
+  "Standard Chartered",
+  "TVS Electronics",
+  "Accenture",
+  "Capgemini",
+  "Teleperformance",
+  "Gradiant",
+  "DHL",
+  "IBM",
+  "EXL",
+  "Wipro",
+  "CMA CGM",
+  "Maersk",
+  "EY",
+  "GEODIS",
+  "Asbri",
+  "Alldigi",
+  "DLF",
+  "Willware",
+  "White House Business Solutions"
 ];
 
 const CITIES = [
@@ -40,7 +56,8 @@ const SEARCH_TERMS = [
   "Accounts Assistant",
   "Junior Accountant",
   "Vendor Payments",
-  "SAP Finance"
+  "SAP Finance",
+  "Finance Executive"
 ];
 
 function save() {
@@ -74,6 +91,8 @@ function newId() {
     `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+// JOB TRACKER
+
 function render() {
   const searchInput = $("#search");
   const statusFilter = $("#statusFilter");
@@ -98,9 +117,11 @@ function render() {
     jobs.filter(j => j.status === "Interview").length;
 
   const filtered = jobs.filter(j =>
-    (!status || status === j.status) &&
+    (!status || j.status === status) &&
     [j.company, j.title, j.location, j.jobid]
-      .join(" ").toLowerCase().includes(query)
+      .join(" ")
+      .toLowerCase()
+      .includes(query)
   );
 
   jobsContainer.innerHTML = filtered.length
@@ -108,11 +129,13 @@ function render() {
       <article class="job">
         <div>
           <h4>${esc(j.title)} · ${esc(j.company)}</h4>
+
           <p>
             ${esc(j.location || "Location not listed")}
             ${j.salary ? " · " + esc(j.salary) : ""}
             ${j.jobid ? " · ID " + esc(j.jobid) : ""}
           </p>
+
           <p>
             Status: ${esc(j.status || "To review")}
             ${j.notes ? " · " + esc(j.notes) : ""}
@@ -124,7 +147,9 @@ function render() {
             <a class="open-link"
               href="${safeUrl(j.url)}"
               target="_blank"
-              rel="noopener">Open job ↗</a>
+              rel="noopener">
+              Open job ↗
+            </a>
           ` : ""}
 
           <button class="secondary"
@@ -208,6 +233,8 @@ window.changeStatus = id => {
   }
 };
 
+// EXPORT CSV
+
 $("#exportBtn").onclick = () => {
   const columns = [
     "company",
@@ -222,15 +249,15 @@ $("#exportBtn").onclick = () => {
 
   const csv = [
     columns.join(","),
-    ...jobs.map(job => columns.map(key =>
-      '"' + String(job[key] || "").replace(/"/g, '""') + '"'
-    ).join(","))
+    ...jobs.map(job =>
+      columns.map(key =>
+        '"' + String(job[key] || "").replace(/"/g, '""') + '"'
+      ).join(",")
+    )
   ].join("\n");
 
   const blobUrl = URL.createObjectURL(
-    new Blob([csv], {
-      type: "text/csv;charset=utf-8"
-    })
+    new Blob([csv], { type: "text/csv;charset=utf-8" })
   );
 
   const link = document.createElement("a");
@@ -241,12 +268,14 @@ $("#exportBtn").onclick = () => {
   URL.revokeObjectURL(blobUrl);
 };
 
-// Live job search
+// LIVE JOB SEARCH
+
 const searchPanel = document.createElement("section");
 searchPanel.id = "liveJobSearch";
 
 searchPanel.innerHTML = `
   <h3>Live Job Search – Adzuna</h3>
+
   <p>
     Search AP, P2P, invoice processing and finance
     operations jobs across employers.
@@ -268,12 +297,13 @@ searchPanel.innerHTML = `
     <option>Accounts Assistant</option>
     <option>Junior Accountant</option>
     <option>Vendor Payments</option>
+    <option>Finance Executive</option>
   </select>
 
   <select id="postedWithin" aria-label="Posted date range">
     <option value="24">Posted in last 24 hours</option>
-    <option value="168" selected>Posted in last 7 days</option>
-    <option value="720">Posted in last 30 days</option>
+    <option value="168">Posted in last 7 days</option>
+    <option value="720" selected>Posted in last 30 days</option>
   </select>
 
   <button id="liveSearchBtn" type="button">
@@ -281,39 +311,44 @@ searchPanel.innerHTML = `
   </button>
 
   <p id="liveMessage" role="status" aria-live="polite"></p>
+
   <div id="liveResults"></div>
 `;
 
-$("#jobs").parentElement.insertBefore(
-  searchPanel,
-  $("#jobs")
-);
+$("#jobs").parentElement.insertBefore(searchPanel, $("#jobs"));
 
-// CORRECTED ROLE FILTER
+// ROLE AND COMPANY FILTER
+
 function suitable(job) {
   const title = String(job.title || "").toLowerCase();
   const company = String(job.company || "").toLowerCase();
 
   if (EXCLUDED.some(name =>
     company.includes(name.toLowerCase())
-  )) return false;
+  )) {
+    return false;
+  }
 
   const relevant =
-    /accounts? payable|\bap\b|procure to pay|\bp2p\b|\bptp\b|invoice|finance operation|sap finance|accounts assistant|junior accountant|vendor payment/.test(title);
+    /accounts? payable|\bap\b|procure[\s-]*to[\s-]*pay|\bp2p\b|\bptp\b|invoice|finance|financial|accountant|accounting|accounts assistant|vendor payment|billing|treasury|reconciliation|purchase executive|procurement|sap finance/i.test(title);
 
   const senior =
-    /senior|\bsr\.?\b|supervisor|supervisory|manager|team lead|director|head of|vice president|lead consultant|principal/i;
+    /\bsenior\b|\bsr\.?\b|supervisor|supervisory|manager|team lead|team leader|director|head of|vice president|lead consultant|principal|chief/i.test(title);
 
   return relevant &&
-    !senior.test(title) &&
+    !senior &&
     job.experienceSuitable !== false;
 }
+
+// DUPLICATE CHECK
 
 function isDuplicate(job) {
   return jobs.some(existing =>
     (job.jobid &&
       String(existing.jobid) === String(job.jobid)) ||
+
     (job.url && existing.url === job.url) ||
+
     (existing.company === job.company &&
       existing.title === job.title)
   );
@@ -335,15 +370,17 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+// CONNECT TO CLOUDFLARE WORKER
+
 async function searchOneTerm(term, city) {
   const url =
-    `${API}/search?q=${encodeURIComponent(term)}&where=${encodeURIComponent(city)}`;
+    `${API}/search?q=${encodeURIComponent(term)}` +
+    `&where=${encodeURIComponent(city)}`;
 
   const response = await fetch(url, {
     headers: {
       Accept: "application/json"
-    },
-    cache: "no-store"
+    }
   });
 
   const data = await response.json().catch(() => ({}));
@@ -363,6 +400,8 @@ async function searchOneTerm(term, city) {
 
   return data.jobs;
 }
+
+// SEARCH BUTTON
 
 $("#liveSearchBtn").onclick = async () => {
   const button = $("#liveSearchBtn");
@@ -410,21 +449,20 @@ $("#liveSearchBtn").onclick = async () => {
       );
     }
 
+    // REMOVE DUPLICATE SEARCH RESULTS
+
     const uniqueJobs = [...new Map(
       allJobs.map(job => [
-        job.jobid || job.url ||
-          `${job.company}|${job.title}`,
+        job.jobid || job.url || `${job.company}|${job.title}`,
         job
       ])
     ).values()];
 
-    const hours = Number($("#postedWithin").value || 168);
+    // POSTED DATE FILTER
+
+    const hours = Number($("#postedWithin").value || 720);
     const now = Date.now();
     const cutoff = now - hours * 60 * 60 * 1000;
-
-    const periodLabel =
-      hours === 24 ? "24-hour" :
-      hours === 168 ? "7-day" : "30-day";
 
     const matches = uniqueJobs.filter(job => {
       const posted = Date.parse(job.created || "");
@@ -438,11 +476,19 @@ $("#liveSearchBtn").onclick = async () => {
     );
 
     if (!matches.length) {
+      const period = hours === 24
+        ? "24-hour"
+        : hours === 168
+          ? "7-day"
+          : "30-day";
+
       message.textContent =
-        `Search completed, but no matching vacancies were found in the selected ${periodLabel} period.` +
+        `Search completed, but no matching vacancies were found ` +
+        `in the selected ${period} period.` +
         (failures.length
           ? ` ${failures.length} search term(s) failed.`
           : "");
+
       return;
     }
 
@@ -453,10 +499,14 @@ $("#liveSearchBtn").onclick = async () => {
         : "All searches completed. ") +
       "Review each vacancy before applying.";
 
+    // DISPLAY RESULTS
+
     results.innerHTML = matches.map((job, index) => `
       <article class="job">
         <div>
-          <h4>${esc(job.title)} · ${esc(job.company)}</h4>
+          <h4>
+            ${esc(job.title)} · ${esc(job.company)}
+          </h4>
 
           <p>
             ${esc(job.location || "Location not listed")}
@@ -474,7 +524,9 @@ $("#liveSearchBtn").onclick = async () => {
             <a class="open-link"
               href="${safeUrl(job.url)}"
               target="_blank"
-              rel="noopener">View vacancy ↗</a>
+              rel="noopener">
+              View vacancy ↗
+            </a>
           ` : ""}
         </div>
 
@@ -485,6 +537,8 @@ $("#liveSearchBtn").onclick = async () => {
         </button>
       </article>
     `).join("");
+
+    // ADD JOB TO TRACKER
 
     results.querySelectorAll("[data-import]").forEach(button => {
       button.onclick = () => {
@@ -504,21 +558,20 @@ $("#liveSearchBtn").onclick = async () => {
   } catch (error) {
     message.textContent =
       `Search failed: ${error.message}. Please try again later.`;
+
   } finally {
     button.disabled = false;
   }
 };
 
-// Import vacancies from jobs.json
+// IMPORT JOBS FROM jobs.json
+
 const importButton = document.createElement("button");
 importButton.textContent = "Import Jobs";
 importButton.className = "secondary";
 importButton.id = "importJobs";
 
-$("#addJobTop").insertAdjacentElement(
-  "afterend",
-  importButton
-);
+$("#addJobTop").insertAdjacentElement("afterend", importButton);
 
 importButton.onclick = async () => {
   importButton.disabled = true;
@@ -554,6 +607,7 @@ importButton.onclick = async () => {
 
   } catch (error) {
     alert(`Import failed: ${error.message}`);
+
   } finally {
     importButton.disabled = false;
     importButton.textContent = "Import Jobs";
@@ -561,3 +615,4 @@ importButton.onclick = async () => {
 };
 
 render();
+  
