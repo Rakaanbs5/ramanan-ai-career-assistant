@@ -1,3 +1,4 @@
+
 const KEY = "ramanan_ai_jobs_v1";
 const API = "https://ramanan-ai-job-search.ramanank333.workers.dev";
 const $ = s => document.querySelector(s);
@@ -222,6 +223,7 @@ searchPanel.innerHTML = `
   <select id="postedWithin" aria-label="Posted date range">
     <option value="24">Posted in last 24 hours</option>
     <option value="168" selected>Posted in last 7 days</option>
+    <option value="720">Posted in last 30 days</option>
   </select>
 
   <button id="liveSearchBtn" type="button">Search live jobs</button>
@@ -242,7 +244,8 @@ function suitable(job) {
   const relevant =
     /accounts? payable|\bap\b|procure to pay|\bp2p\b|\bptp\b|invoice|finance operation|sap finance|accounts assistant|junior accountant|vendor payment/.test(title);
 
-  const senior = /senior|\bsr\.?\b|supervisor|supervisory|manager|team lead|director|head of|vice president|lead consultant|principal/i;
+  const senior =
+    /senior|\bsr\.?\b|supervisor|supervisory|manager|team lead|director|head of|vice president|lead consultant|principal/i;
 
   return relevant && !senior &&
     job.experienceSuitable !== false;
@@ -352,6 +355,10 @@ $("#liveSearchBtn").onclick = async () => {
     const now = Date.now();
     const cutoff = now - hours * 60 * 60 * 1000;
 
+    const periodLabel =
+      hours === 24 ? "24-hour" :
+      hours === 168 ? "7-day" : "30-day";
+
     const matches = uniqueJobs.filter(job => {
       const posted = Date.parse(job.created || "");
 
@@ -365,7 +372,7 @@ $("#liveSearchBtn").onclick = async () => {
 
     if (!matches.length) {
       message.textContent =
-        `Search completed, but no matching vacancies were found in the selected ${hours === 24 ? "24-hour" : "7-day"} period.` +
+        `Search completed, but no matching vacancies were found in the selected ${periodLabel} period.` +
         (failures.length ? ` ${failures.length} search term(s) failed.` : "");
       return;
     }
@@ -462,4 +469,4 @@ importButton.onclick = async () => {
 };
 
 render();
- 
+                               
