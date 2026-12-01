@@ -24,7 +24,12 @@ const EXCLUDED = [
   "Willware"
 ];
 
-const CITIES = ["Chennai", "Bengaluru", "Coimbatore", "Puducherry"];
+const CITIES = [
+  "Chennai",
+  "Bengaluru",
+  "Coimbatore",
+  "Puducherry"
+];
 
 const SEARCH_TERMS = [
   "Accounts Payable",
@@ -80,15 +85,20 @@ function render() {
   const status = statusFilter.value;
 
   $("#totalCount").textContent = jobs.length;
+
   $("#reviewCount").textContent =
-    jobs.filter(j => ["To review", "Ready to apply"].includes(j.status)).length;
+    jobs.filter(j =>
+      ["To review", "Ready to apply"].includes(j.status)
+    ).length;
+
   $("#appliedCount").textContent =
     jobs.filter(j => j.status === "Applied").length;
+
   $("#interviewCount").textContent =
     jobs.filter(j => j.status === "Interview").length;
 
   const filtered = jobs.filter(j =>
-    (!status || j.status === status) &&
+    (!status || status === j.status) &&
     [j.company, j.title, j.location, j.jobid]
       .join(" ").toLowerCase().includes(query)
   );
@@ -98,27 +108,44 @@ function render() {
       <article class="job">
         <div>
           <h4>${esc(j.title)} · ${esc(j.company)}</h4>
-          <p>${esc(j.location || "Location not listed")}
-          ${j.salary ? " · " + esc(j.salary) : ""}
-          ${j.jobid ? " · ID " + esc(j.jobid) : ""}</p>
-          <p>Status: ${esc(j.status || "To review")}
-          ${j.notes ? " · " + esc(j.notes) : ""}</p>
+          <p>
+            ${esc(j.location || "Location not listed")}
+            ${j.salary ? " · " + esc(j.salary) : ""}
+            ${j.jobid ? " · ID " + esc(j.jobid) : ""}
+          </p>
+          <p>
+            Status: ${esc(j.status || "To review")}
+            ${j.notes ? " · " + esc(j.notes) : ""}
+          </p>
         </div>
+
         <div class="job-actions">
-          ${j.url ? `<a class="open-link" href="${safeUrl(j.url)}"
-            target="_blank" rel="noopener">Open job ↗</a>` : ""}
+          ${j.url ? `
+            <a class="open-link"
+              href="${safeUrl(j.url)}"
+              target="_blank"
+              rel="noopener">Open job ↗</a>
+          ` : ""}
+
           <button class="secondary"
-            onclick="changeStatus('${esc(j.id)}')">Change status</button>
+            onclick="changeStatus('${esc(j.id)}')">
+            Change status
+          </button>
+
           <button class="delete"
-            onclick="removeJob('${esc(j.id)}')">Delete</button>
+            onclick="removeJob('${esc(j.id)}')">
+            Delete
+          </button>
         </div>
       </article>
     `).join("")
-    : `<div class="empty">
+    : `
+      <div class="empty">
         <div class="empty-icon">⌕</div>
         <h4>No matching jobs</h4>
         <p>Add a vacancy or change your search.</p>
-      </div>`;
+      </div>
+    `;
 }
 
 function openDialog() {
@@ -134,6 +161,7 @@ $("#cancelDialog").onclick = () => dialog.close();
 
 form.addEventListener("submit", event => {
   event.preventDefault();
+
   const data = Object.fromEntries(new FormData(form));
 
   jobs.unshift({
@@ -161,8 +189,12 @@ window.changeStatus = id => {
   if (!job) return;
 
   const choices = [
-    "To review", "Ready to apply", "Applied",
-    "Interview", "Rejected", "Offer"
+    "To review",
+    "Ready to apply",
+    "Applied",
+    "Interview",
+    "Rejected",
+    "Offer"
   ];
 
   const next = prompt(
@@ -178,8 +210,14 @@ window.changeStatus = id => {
 
 $("#exportBtn").onclick = () => {
   const columns = [
-    "company", "title", "location", "salary",
-    "url", "jobid", "status", "notes"
+    "company",
+    "title",
+    "location",
+    "salary",
+    "url",
+    "jobid",
+    "status",
+    "notes"
   ];
 
   const csv = [
@@ -190,13 +228,16 @@ $("#exportBtn").onclick = () => {
   ].join("\n");
 
   const blobUrl = URL.createObjectURL(
-    new Blob([csv], { type: "text/csv;charset=utf-8" })
+    new Blob([csv], {
+      type: "text/csv;charset=utf-8"
+    })
   );
 
   const link = document.createElement("a");
   link.href = blobUrl;
   link.download = "Ramanan-AI-Job-Tracker.csv";
   link.click();
+
   URL.revokeObjectURL(blobUrl);
 };
 
@@ -206,10 +247,15 @@ searchPanel.id = "liveJobSearch";
 
 searchPanel.innerHTML = `
   <h3>Live Job Search – Adzuna</h3>
-  <p>Search AP, P2P, invoice processing and finance operations jobs across employers.</p>
+  <p>
+    Search AP, P2P, invoice processing and finance
+    operations jobs across employers.
+  </p>
 
   <select id="liveCity" aria-label="Choose city">
-    ${CITIES.map(city => `<option>${esc(city)}</option>`).join("")}
+    ${CITIES.map(city =>
+      `<option>${esc(city)}</option>`
+    ).join("")}
   </select>
 
   <select id="liveRole" aria-label="Choose job role">
@@ -230,13 +276,20 @@ searchPanel.innerHTML = `
     <option value="720">Posted in last 30 days</option>
   </select>
 
-  <button id="liveSearchBtn" type="button">Search live jobs</button>
+  <button id="liveSearchBtn" type="button">
+    Search live jobs
+  </button>
+
   <p id="liveMessage" role="status" aria-live="polite"></p>
   <div id="liveResults"></div>
 `;
 
-$("#jobs").parentElement.insertBefore(searchPanel, $("#jobs"));
+$("#jobs").parentElement.insertBefore(
+  searchPanel,
+  $("#jobs")
+);
 
+// CORRECTED ROLE FILTER
 function suitable(job) {
   const title = String(job.title || "").toLowerCase();
   const company = String(job.company || "").toLowerCase();
@@ -251,13 +304,15 @@ function suitable(job) {
   const senior =
     /senior|\bsr\.?\b|supervisor|supervisory|manager|team lead|director|head of|vice president|lead consultant|principal/i;
 
-  return relevant && !senior &&
+  return relevant &&
+    !senior.test(title) &&
     job.experienceSuitable !== false;
 }
 
 function isDuplicate(job) {
   return jobs.some(existing =>
-    (job.jobid && String(existing.jobid) === String(job.jobid)) ||
+    (job.jobid &&
+      String(existing.jobid) === String(job.jobid)) ||
     (job.url && existing.url === job.url) ||
     (existing.company === job.company &&
       existing.title === job.title)
@@ -285,7 +340,9 @@ async function searchOneTerm(term, city) {
     `${API}/search?q=${encodeURIComponent(term)}&where=${encodeURIComponent(city)}`;
 
   const response = await fetch(url, {
-    headers: { Accept: "application/json" },
+    headers: {
+      Accept: "application/json"
+    },
     cache: "no-store"
   });
 
@@ -294,11 +351,14 @@ async function searchOneTerm(term, city) {
   if (!response.ok) {
     const reason =
       data.details || data.error || `HTTP ${response.status}`;
+
     throw new Error(`${term}: ${reason}`);
   }
 
   if (!Array.isArray(data.jobs)) {
-    throw new Error(`${term}: search service returned an invalid response`);
+    throw new Error(
+      `${term}: search service returned an invalid response`
+    );
   }
 
   return data.jobs;
@@ -352,7 +412,8 @@ $("#liveSearchBtn").onclick = async () => {
 
     const uniqueJobs = [...new Map(
       allJobs.map(job => [
-        job.jobid || job.url || `${job.company}|${job.title}`,
+        job.jobid || job.url ||
+          `${job.company}|${job.title}`,
         job
       ])
     ).values()];
@@ -364,15 +425,6 @@ $("#liveSearchBtn").onclick = async () => {
     const periodLabel =
       hours === 24 ? "24-hour" :
       hours === 168 ? "7-day" : "30-day";
-
-    const roleMatches = uniqueJobs.filter(suitable);
-
-    const dateMatches = uniqueJobs.filter(job => {
-      const posted = Date.parse(job.created || "");
-      return Number.isFinite(posted) &&
-        posted <= now &&
-        posted >= cutoff;
-    });
 
     const matches = uniqueJobs.filter(job => {
       const posted = Date.parse(job.created || "");
@@ -386,24 +438,11 @@ $("#liveSearchBtn").onclick = async () => {
     );
 
     if (!matches.length) {
-      const sampleJobs = uniqueJobs.slice(0, 8).map(job => {
-        const posted = Date.parse(job.created || "");
-        const dateText = Number.isFinite(posted)
-          ? new Date(posted).toLocaleDateString()
-          : "Invalid date";
-
-        return `${job.title || "No title"} – ${job.company || "No company"} – ${dateText} – Suitable: ${suitable(job)} – Experience: ${job.experienceSuitable}`;
-      });
-
       message.textContent =
-        `DEBUG REPORT | Received: ${allJobs.length} | ` +
-        `Unique: ${uniqueJobs.length} | ` +
-        `Role matches: ${roleMatches.length} | ` +
-        `Date matches: ${dateMatches.length} | ` +
-        `Final matches: ${matches.length} | ` +
-        `Search errors: ${failures.length}. ` +
-        `Sample jobs: ${sampleJobs.join(" || ")}`;
-
+        `Search completed, but no matching vacancies were found in the selected ${periodLabel} period.` +
+        (failures.length
+          ? ` ${failures.length} search term(s) failed.`
+          : "");
       return;
     }
 
@@ -418,14 +457,32 @@ $("#liveSearchBtn").onclick = async () => {
       <article class="job">
         <div>
           <h4>${esc(job.title)} · ${esc(job.company)}</h4>
-          <p>${esc(job.location || "Location not listed")} · ${esc(job.salary || "Not disclosed")}</p>
+
+          <p>
+            ${esc(job.location || "Location not listed")}
+            · ${esc(job.salary || "Not disclosed")}
+          </p>
+
           <p>${esc(job.created || "")}</p>
-          <p>Experience: ${esc(job.experienceLabel || "Not specified – verify")}</p>
-          ${job.url ? `<a class="open-link" href="${safeUrl(job.url)}"
-            target="_blank" rel="noopener">View vacancy ↗</a>` : ""}
+
+          <p>
+            Experience:
+            ${esc(job.experienceLabel || "Not specified – verify")}
+          </p>
+
+          ${job.url ? `
+            <a class="open-link"
+              href="${safeUrl(job.url)}"
+              target="_blank"
+              rel="noopener">View vacancy ↗</a>
+          ` : ""}
         </div>
-        <button type="button" class="secondary"
-          data-import="${index}">Add to tracker</button>
+
+        <button type="button"
+          class="secondary"
+          data-import="${index}">
+          Add to tracker
+        </button>
       </article>
     `).join("");
 
@@ -458,7 +515,10 @@ importButton.textContent = "Import Jobs";
 importButton.className = "secondary";
 importButton.id = "importJobs";
 
-$("#addJobTop").insertAdjacentElement("afterend", importButton);
+$("#addJobTop").insertAdjacentElement(
+  "afterend",
+  importButton
+);
 
 importButton.onclick = async () => {
   importButton.disabled = true;
@@ -471,7 +531,9 @@ importButton.onclick = async () => {
     );
 
     if (!response.ok) {
-      throw new Error(`Could not load jobs.json (HTTP ${response.status})`);
+      throw new Error(
+        `Could not load jobs.json (HTTP ${response.status})`
+      );
     }
 
     const data = await response.json();
