@@ -242,8 +242,7 @@ function suitable(job) {
   const relevant =
     /accounts? payable|\bap\b|procure to pay|\bp2p\b|\bptp\b|invoice|finance operation|sap finance|accounts assistant|junior accountant|vendor payment/.test(title);
 
-  const senior =
-    /senior|\bsr\.?\b|manager|team lead|director|head of|vice president|lead consultant|principal/.test(title);
+  const senior = /senior|\bsr\.?\b|supervisor|supervisory|manager|team lead|director|head of|vice president|lead consultant|principal/i;
 
   return relevant && !senior &&
     job.experienceSuitable !== false;
