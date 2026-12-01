@@ -218,7 +218,9 @@ searchPanel.innerHTML = `
     <option>Finance Operations</option>
     <option>SAP Finance</option>
     <option>Accounts Assistant</option>
-  </select>
+    <option>Junior Accountant</option>
+    <option>Vendor Payments</option>
+    </select>
 
   <select id="postedWithin" aria-label="Posted date range">
     <option value="24">Posted in last 24 hours</option>
