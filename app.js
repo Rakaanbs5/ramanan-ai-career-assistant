@@ -135,11 +135,13 @@ $("#cancelDialog").onclick = () => dialog.close();
 form.addEventListener("submit", event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(form));
+
   jobs.unshift({
     ...data,
     id: newId(),
     status: data.status || "To review"
   });
+
   save();
   dialog.close();
 });
@@ -220,7 +222,7 @@ searchPanel.innerHTML = `
     <option>Accounts Assistant</option>
     <option>Junior Accountant</option>
     <option>Vendor Payments</option>
-    </select>
+  </select>
 
   <select id="postedWithin" aria-label="Posted date range">
     <option value="24">Posted in last 24 hours</option>
@@ -279,10 +281,12 @@ function wait(ms) {
 }
 
 async function searchOneTerm(term, city) {
-  const url = `${API}/search?q=${encodeURIComponent(term)}&where=${encodeURIComponent(city)}`;
+  const url =
+    `${API}/search?q=${encodeURIComponent(term)}&where=${encodeURIComponent(city)}`;
 
   const response = await fetch(url, {
-    headers: { Accept: "application/json" }
+    headers: { Accept: "application/json" },
+    cache: "no-store"
   });
 
   const data = await response.json().catch(() => ({}));
@@ -361,6 +365,15 @@ $("#liveSearchBtn").onclick = async () => {
       hours === 24 ? "24-hour" :
       hours === 168 ? "7-day" : "30-day";
 
+    const roleMatches = uniqueJobs.filter(suitable);
+
+    const dateMatches = uniqueJobs.filter(job => {
+      const posted = Date.parse(job.created || "");
+      return Number.isFinite(posted) &&
+        posted <= now &&
+        posted >= cutoff;
+    });
+
     const matches = uniqueJobs.filter(job => {
       const posted = Date.parse(job.created || "");
 
@@ -373,9 +386,24 @@ $("#liveSearchBtn").onclick = async () => {
     );
 
     if (!matches.length) {
+      const sampleJobs = uniqueJobs.slice(0, 8).map(job => {
+        const posted = Date.parse(job.created || "");
+        const dateText = Number.isFinite(posted)
+          ? new Date(posted).toLocaleDateString()
+          : "Invalid date";
+
+        return `${job.title || "No title"} – ${job.company || "No company"} – ${dateText} – Suitable: ${suitable(job)} – Experience: ${job.experienceSuitable}`;
+      });
+
       message.textContent =
-        `Search completed, but no matching vacancies were found in the selected ${periodLabel} period.` +
-        (failures.length ? ` ${failures.length} search term(s) failed.` : "");
+        `DEBUG REPORT | Received: ${allJobs.length} | ` +
+        `Unique: ${uniqueJobs.length} | ` +
+        `Role matches: ${roleMatches.length} | ` +
+        `Date matches: ${dateMatches.length} | ` +
+        `Final matches: ${matches.length} | ` +
+        `Search errors: ${failures.length}. ` +
+        `Sample jobs: ${sampleJobs.join(" || ")}`;
+
       return;
     }
 
@@ -471,4 +499,3 @@ importButton.onclick = async () => {
 };
 
 render();
-                               
