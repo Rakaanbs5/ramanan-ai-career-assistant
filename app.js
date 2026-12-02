@@ -830,10 +830,21 @@ $("#liveSearchBtn").addEventListener("click", async () => {
       );
     }
 
-    matches = matches.sort((a, b) =>
-      (Date.parse(b.created || "") || 0) -
-      (Date.parse(a.created || "") || 0)
-    );
+     
+matches = matches.sort((a, b) => {
+  const scoreA = resumeMatch(a).score;
+  const scoreB = resumeMatch(b).score;
+
+  if (scoreB !== scoreA) {
+    return scoreB - scoreA;
+  }
+
+  return (
+    (Date.parse(b.created || "") || 0) -
+    (Date.parse(a.created || "") || 0)
+  );
+});
+    
 
     if (!matches.length) {
       results.innerHTML =
