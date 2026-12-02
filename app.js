@@ -665,16 +665,16 @@ const RESUME_SKILL_GROUPS = [
     ]
   },
   {
-  name: "SAP",
-  weight: 20,
-  keywords: [
-    "sap mm",
-    "sap fico",
-    "sap",
-    "miro",
-    "migo",
-    "f-53"
-  ]
+    name: "SAP",
+    weight: 20,
+    keywords: [
+      "sap mm",
+      "sap fico",
+      "sap",
+      "miro",
+      "migo",
+      "f-53"
+    ]
   },
   {
     name: "Excel",
@@ -700,47 +700,42 @@ const RESUME_SKILL_GROUPS = [
   }
 ];
 
-
-function classifyExperience(job) {
+function resumeMatch(job) {
   const content = [
-  job.title,
-  job.description,
-  job.category
-].join(" ").toLowerCase();
+    job.title,
+    job.description,
+    job.category
+  ].join(" ").toLowerCase();
 
-  if (/fresher|freshers|no experience|without experience/.test(content)) {
-    return "Fresher";
-  }
+  let totalScore = 0;
+  const matched = [];
+  const missing = [];
 
-  const range = content.match(
-    /(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)/
-  );
+  RESUME_SKILL_GROUPS.forEach(group => {
+    const found = group.keywords.filter(keyword => {
+      if (keyword === "sap") {
+        return /\bsap\b/i.test(content);
+      }
+      return content.includes(keyword);
+    });
 
-  if (range) {
-    const min = Number(range[1]);
-    const max = Number(range[2]);
+    const groupScore =
+      (found.length / group.keywords.length) * group.weight;
 
-    if (min === 0 && max <= 1) return "0–1 years";
-    if (min >= 1 && max <= 2) return "1–2 years";
-    if (min === 0 && max <= 2) return "0–2 years";
-    if (min >= 3) return "3+ years";
-    return `${min}–${max} years`;
-  }
+    totalScore += groupScore;
 
-  const single = content.match(
-    /(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)/
-  );
+    if (found.length > 0) {
+      matched.push(group.name);
+    } else {
+      missing.push(group.name);
+    }
+  });
 
-  if (single) {
-    const years = Number(single[1]);
-
-    if (years === 0) return "Fresher";
-    if (years <= 1) return "0–1 years";
-    if (years <= 2) return "1–2 years";
-    return "3+ years";
-  }
-
-  return "Not specified";
+  return {
+    score: Math.round(totalScore),
+    matched,
+    missing
+  };
 }
 
 
