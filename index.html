@@ -3,86 +3,53 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#100b25">
-<meta name="description" content="Ramanan AI personal career search and job application workspace.">
+<meta name="theme-color" content="#100d25">
 <title>Ramanan AI – Career Assistant</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261202">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
 <header class="topbar">
-  <a class="brand" href="#home" aria-label="Ramanan AI home">
-    <div class="logo">R<span>A</span></div>
-    <div><h1>Ramanan AI</h1><p>CAREER ASSISTANT</p></div>
-  </a>
-  <div class="topbar-right"><span class="status"><i></i> Workspace ready</span><span class="avatar">RK</span></div>
+  <div class="brand"><div class="logo">RA</div><div><h1>Ramanan AI</h1><p>Career Assistant</p></div></div>
+  <span class="status"><i></i> Personal workspace</span>
 </header>
-<nav class="desktop-nav" aria-label="Main navigation">
-  <a class="active" href="#home">Overview</a><a href="#search-area">Find jobs</a><a href="#tracker">My applications</a><a href="#preferences">Preferences</a>
-</nav>
-<main id="home">
-  <section class="welcome glass">
-    <div class="welcome-copy">
-      <p class="eyebrow"><span class="sparkle">✦</span> YOUR PERSONAL CAREER WORKSPACE</p>
-      <h2>Make your next<br><span>career move.</span></h2>
-      <p class="muted">Discover finance opportunities, organise your applications and stay focused on your next role.</p>
-      <div class="welcome-actions"><a class="button-primary" href="#search-area">Explore jobs <span>↗</span></a><button id="addJobTop" class="button-ghost">＋ Add a job</button></div>
-    </div>
-    <div class="hero-orbit" aria-hidden="true"><div class="orbit-ring ring-a"></div><div class="orbit-ring ring-b"></div><div class="orbit-core"><span>RA</span><small>CAREER AI</small></div><div class="orbit-dot dot-a"></div><div class="orbit-dot dot-b"></div><div class="orbit-dot dot-c"></div></div>
-    <div class="hero-foot"><span><i class="pulse"></i> Your search, in one place</span><span>PERSONAL WORKSPACE · 2026</span></div>
+<main>
+  <section class="welcome">
+    <div><p class="eyebrow">YOUR JOB SEARCH COMMAND CENTRE</p><h2>Find your next finance role.</h2>
+    <p class="muted">Track opportunities, prepare applications and keep your search organised.</p></div>
+    <button id="addJobTop" class="primary">＋ Add a job</button>
   </section>
-
-  <section class="stats" aria-label="Application statistics">
-    <article class="stat-card glass"><div class="stat-icon violet">▦</div><span>Total jobs</span><strong id="totalCount">0</strong><small>In your tracker</small></article>
-    <article class="stat-card glass"><div class="stat-icon blue">⌕</div><span>To review</span><strong id="reviewCount">0</strong><small>Next opportunities</small></article>
-    <article class="stat-card glass"><div class="stat-icon green">↗</div><span>Applied</span><strong id="appliedCount">0</strong><small>Applications sent</small></article>
-    <article class="stat-card glass"><div class="stat-icon amber">✧</div><span>Interviews</span><strong id="interviewCount">0</strong><small>Interview stage</small></article>
+  <section class="stats">
+    <article><span>Total jobs</span><strong id="totalCount">0</strong></article>
+    <article><span>To review</span><strong id="reviewCount">0</strong></article>
+    <article><span>Applied</span><strong id="appliedCount">0</strong></article>
+    <article><span>Interviews</span><strong id="interviewCount">0</strong></article>
   </section>
-
-  <section id="search-area" class="section-block">
-    <div class="section-heading"><div><p class="eyebrow">DISCOVER OPPORTUNITIES</p><h3>Find your next role</h3><p class="muted">Search current vacancies and review the original listing before applying.</p></div><span class="section-chip"><i></i> Adzuna search</span></div>
-    <div class="search-shell glass"><div class="search-intro"><div class="search-mark">✦</div><div><h4>Live job discovery</h4><p>Search Accounts Payable, P2P, invoice processing and finance operations roles.</p></div></div>
-      <div class="search-controls-hint">Choose your role, location and posting date below.</div>
-    </div>
+  <section class="panel">
+    <div class="section-head"><div><h3>Job tracker</h3><p class="muted">Your entries are saved in this browser on this device.</p></div>
+    <div class="actions"><button id="exportBtn" class="secondary">Export CSV</button><button id="addJob" class="primary">＋ Add job</button></div></div>
+    <div class="filters"><input id="search" placeholder="Search company, role or location"><select id="statusFilter"><option value="">All statuses</option><option>To review</option><option>Ready to apply</option><option>Applied</option><option>Interview</option><option>Rejected</option><option>Offer</option></select></div>
+    <div id="jobs" class="jobs"><div class="empty"><div class="empty-icon">⌕</div><h4>No jobs added yet</h4><p>Add a vacancy you find and Ramanan AI will help you track it.</p></div></div>
   </section>
-
-  <section id="tracker" class="panel glass">
-    <div class="section-head"><div><p class="eyebrow">STAY ORGANISED</p><h3>Application tracker</h3><p class="muted">Your saved entries are stored in this browser on this device.</p></div>
-      <div class="actions"><button id="exportBtn" class="button-ghost">⇩ Export CSV</button><button id="addJob" class="button-primary">＋ Add job</button></div>
-    </div>
-    <div class="filters"><input id="search" placeholder="⌕  Search company, role or location" aria-label="Search tracked jobs"><select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>To review</option><option>Ready to apply</option><option>Applied</option><option>Interview</option><option>Rejected</option><option>Offer</option></select></div>
-    <div id="jobs" class="jobs"><div class="empty"><div class="empty-icon">✦</div><h4>No jobs added yet</h4><p>Add a vacancy you find and Ramanan AI will help you track it.</p></div></div>
+  <section class="panel two-col">
+    <div><p class="eyebrow">YOUR SEARCH RULES</p><h3>Target roles</h3><p>Accounts Payable · P2P · Invoice Processing · Finance Operations · SAP</p></div>
+    <div><p class="eyebrow">PREFERENCES</p><h3>Locations & salary</h3><p>Chennai · Bengaluru · Coimbatore · Puducherry</p><p>₹2.5–3.5 LPA · 0–2 years</p></div>
   </section>
-
-  <section id="preferences" class="section-block">
-    <div class="section-heading"><div><p class="eyebrow">YOUR CAREER DIRECTION</p><h3>Search preferences</h3></div></div>
-    <div class="preference-grid">
-      <article class="preference-card glass"><div class="preference-icon">⌘</div><div><h4>Target roles</h4><p>Accounts Payable · Procure to Pay · P2P · Invoice Processing · Finance Operations · Junior Accountant · SAP Finance</p></div></article>
-      <article class="preference-card glass"><div class="preference-icon">◎</div><div><h4>Preferred locations</h4><p>Chennai · Bengaluru · Coimbatore · Puducherry</p></div></article>
-      <article class="preference-card glass"><div class="preference-icon">↗</div><div><h4>Career target</h4><p>Fresher to 2 years · ₹2.5–3.5 LPA · Open to all shifts</p></div></article>
-    </div>
-  </section>
-
-  <section class="notice glass"><div class="notice-icon">i</div><div><strong>Transparent job-search workflow</strong><p>Search results and external platform links help you discover vacancies. Always verify eligibility and apply on the employer's official website. This workspace does not bypass logins or CAPTCHAs, and does not submit applications automatically.</p></div></section>
+  <section class="notice"><strong>Important – honest automation</strong><p>This starter website is a private job-tracking dashboard, not an automatic job-board scraper or auto-submitter. It does not log in to job sites, bypass CAPTCHAs, or submit applications. Use official job links and review every application. Never store passwords, OTPs, bank details or identity documents here.</p></section>
 </main>
-<footer><span class="footer-brand">RA</span><span>Ramanan AI · Career Assistant</span><span>Built for your next opportunity</span></footer>
-<nav class="mobile-nav" aria-label="Mobile navigation"><a href="#home"><span>⌂</span>Home</a><a href="#search-area"><span>⌕</span>Find jobs</a><a href="#tracker"><span>▤</span>Tracker</a><a href="#preferences"><span>◎</span>Profile</a></nav>
+<footer>Ramanan AI · Built for personal job-search organisation</footer>
 
 <dialog id="jobDialog">
 <form id="jobForm" method="dialog">
-  <div class="dialog-head"><div><p class="eyebrow">NEW OPPORTUNITY</p><h3>Add a job</h3></div><button type="button" class="x" id="closeDialog" aria-label="Close">×</button></div>
+  <div class="dialog-head"><div><p class="eyebrow">NEW OPPORTUNITY</p><h3>Add a job</h3></div><button type="button" class="x" id="closeDialog">×</button></div>
   <label>Company<input name="company" required placeholder="e.g. Company name"></label>
   <label>Job title<input name="title" required placeholder="e.g. Accounts Payable Associate"></label>
   <div class="form-row"><label>Location<input name="location" placeholder="e.g. Chennai"></label><label>Salary<input name="salary" placeholder="e.g. ₹3 LPA"></label></div>
   <label>Job link<input name="url" type="url" placeholder="https://..."></label>
   <div class="form-row"><label>Job ID<input name="jobid" placeholder="If available"></label><label>Status<select name="status"><option>To review</option><option>Ready to apply</option><option>Applied</option><option>Interview</option><option>Rejected</option><option>Offer</option></select></label></div>
   <label>Notes<textarea name="notes" rows="3" placeholder="Eligibility, deadline, contact or follow-up notes"></textarea></label>
-  <div class="dialog-actions"><button type="button" id="cancelDialog" class="button-ghost">Cancel</button><button class="button-primary" type="submit">Save job</button></div>
+  <div class="dialog-actions"><button type="button" id="cancelDialog" class="secondary">Cancel</button><button class="primary" type="submit">Save job</button></div>
 </form>
 </dialog>
-<script src="app.js?v=20261202"></script>
+<script src="app.js?v=20261202-v22"></script>
 </body>
 </html>

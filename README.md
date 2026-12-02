@@ -1,15 +1,15 @@
-# Ramanan AI – Career Assistant (Liquid Glass UI)
+# Ramanan AI – Career Assistant | Version 2.2.0
 
-## Files
-- `index.html` – refreshed responsive workspace layout
-- `style.css` – purple/blue Liquid Glass styling
-- `app.js` – existing application logic, preserved from the uploaded version
+## Included
+- `index.html` – dashboard structure
+- `style.css` – responsive glass-style interface
+- `app.js` – tracker, Worker login/search, filters, duplicate checks, resume keyword estimate, experience classification, employer-career discovery and jobs.json import
 
-## Deploy/update on GitHub Pages
-1. Open your repository: https://github.com/Rakaanbs5/ramanan-ai-career-assistant
-2. Upload and replace `index.html`, `style.css`, and `app.js` in the repository root.
-3. Commit the changes to the `main` branch.
-4. Open the GitHub Pages website and refresh. If the old design remains, refresh again after a minute or clear the browser cache.
+## Setup
+1. Upload these files to the root of your GitHub Pages repository.
+2. Keep the existing Cloudflare Worker URL in `app.js`.
+3. Confirm the Worker `/login` and `/search` endpoints and Adzuna configuration.
+4. Open GitHub Pages, sign in when prompted, and test a search.
 
 ## Important
-The existing `app.js` still uses your Cloudflare Worker API and Adzuna search. Do not change Worker secrets or paste them into GitHub files. The app's tracker entries remain in browser localStorage on the device/browser where they were added. Other job portals are opened as search links, not connected live APIs. Job applications are not submitted automatically.
+This package is based on the saved Version 2.1 source snapshot available in this chat, with the missing `classifyExperience(job)` function added. The live GitHub `app.js` URL could not be retrieved completely, so this is not guaranteed to be an exact copy of the current live repository. Compare before replacing live files. Resume match is a keyword estimate, not an ATS score. Salary and experience must be verified on the employer listing. The app does not auto-submit applications.
