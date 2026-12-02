@@ -351,10 +351,10 @@ searchPanel.innerHTML = `
   </select>
 
   <select id="salaryFilter" aria-label="Salary filter">
-    <option value="any">Any salary / not disclosed</option>
-    <option value="250000">At least ₹2.5 LPA</option>
-    <option value="300000">At least ₹3 LPA</option>
-    <option value="350000">At least ₹3.5 LPA</option>
+    <option value="any">Any salary</option>
+    <option value="250000">₹2.5 LPA+ (include undisclosed)</option>
+    <option value="300000">₹3 LPA+ (include undisclosed)</option>
+    <option value="350000">₹3.5 LPA+ (include undisclosed)</option>
   </select>
 
   <select id="experienceFilter" aria-label="Experience filter">
@@ -603,8 +603,12 @@ $("#liveSearchBtn").onclick = async () => {
       const posted = Date.parse(job.created || "");
       const salary = salaryValue(job);
       const experience = experienceFits(job);
+      // Keep vacancies with undisclosed salary; user must verify salary
+      // on the employer's original vacancy page. Exclude only disclosed
+      // salaries that are below the selected minimum.
       const salaryPass = minimumSalary === null ||
-        (salary !== null && salary >= minimumSalary);
+        salary === null ||
+        salary >= minimumSalary;
       const experiencePass = experienceMode !== "0-2" || experience !== false;
 
       return suitable(job) &&
@@ -645,7 +649,7 @@ $("#liveSearchBtn").onclick = async () => {
 
           <p>
             ${esc(job.location || "Location not listed")}
-            · ${esc(job.salary || "Not disclosed")}
+            · ${esc(job.salary || "Salary not disclosed — verify with employer")}
           </p>
 
           <p>${esc(job.created || "")}</p>
@@ -751,4 +755,4 @@ importButton.onclick = async () => {
 
 render();
 
-      
+  
