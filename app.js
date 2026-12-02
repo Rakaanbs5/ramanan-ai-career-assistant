@@ -359,7 +359,7 @@ searchPanel.innerHTML = `
   <div id="liveResults"></div>
 `;
 
-$("#jobs").parentElement.insertBefore(searchPanel, $("#jobs"));
+$("#search-area").appendChild(searchPanel);
 
 // MULTI-PLATFORM SEARCH SHORTCUTS
 
