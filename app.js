@@ -952,12 +952,16 @@ matches = matches.sort((a, b) => {
       });
     });
 
-  } catch (error) {
-    console.error(error);
-    results.innerHTML =
-      "<p>Search could not be completed. Please check your login and try again.</p>";
+  
+} catch (error) {
+  console.error("Ramanan AI Search Error:", error);
+
+  results.innerHTML = `
+    <p>Search error:</p>
+    <p>${esc(error.message || "Unknown error")}</p>
+  `;
   }
-});
+  
 
 // IMPORT JOBS
 
