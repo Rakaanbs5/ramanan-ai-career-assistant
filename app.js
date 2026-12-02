@@ -700,41 +700,49 @@ const RESUME_SKILL_GROUPS = [
   }
 ];
 
-function resumeMatch(job) {
+
+function classifyExperience(job) {
   const content = [
     job.title,
     job.description,
-    job.category,
-    job.company
+    job.category
   ].join(" ").toLowerCase();
 
-  let totalScore = 0;
-  const matched = [];
-  const missing = [];
+  if (/fresher|freshers|no experience|without experience/.test(content)) {
+    return "Fresher";
+  }
 
-  RESUME_SKILL_GROUPS.forEach(group => {
-    const found = group.keywords.filter(keyword =>
-      content.includes(keyword)
-    );
+  const range = content.match(
+    /(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?)/
+  );
 
-    const groupScore =
-      (found.length / group.keywords.length) * group.weight;
+  if (range) {
+    const min = Number(range[1]);
+    const max = Number(range[2]);
 
-    totalScore += groupScore;
+    if (min === 0 && max <= 1) return "0–1 years";
+    if (min >= 1 && max <= 2) return "1–2 years";
+    if (min === 0 && max <= 2) return "0–2 years";
+    if (min >= 3) return "3+ years";
+    return `${min}–${max} years`;
+  }
 
-    if (found.length) {
-      matched.push(group.name);
-    } else {
-      missing.push(group.name);
-    }
-  });
+  const single = content.match(
+    /(\d+(?:\.\d+)?)\s*\+?\s*(?:years?|yrs?)/
+  );
 
-  return {
-    score: Math.round(totalScore),
-    matched,
-    missing
-  };
+  if (single) {
+    const years = Number(single[1]);
+
+    if (years === 0) return "Fresher";
+    if (years <= 1) return "0–1 years";
+    if (years <= 2) return "1–2 years";
+    return "3+ years";
+  }
+
+  return "Not specified";
 }
+
 
 // EMPLOYER CAREER PAGE DISCOVERY
 
