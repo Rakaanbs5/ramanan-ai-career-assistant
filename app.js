@@ -743,7 +743,7 @@ $("#liveSearchBtn").addEventListener("click", async () => {
     // SALARY FILTER
     // Undisclosed salaries remain visible for manual verification.
 
-    if (salaryFilter !== "Any salary") {
+    if (salaryFilter !== "any") {
       const minimum = Number(salaryFilter);
 
       matches = matches.filter(job => {
