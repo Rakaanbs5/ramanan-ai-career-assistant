@@ -636,6 +636,70 @@ async function searchOneTerm(term, city) {
 
 // VERSION 2.1 — RESUME MATCH ESTIMATE
 
+
+const RESUME_SKILL_GROUPS = [
+  {
+    name: "Accounts Payable",
+    weight: 30,
+    keywords: [
+      "accounts payable",
+      "invoice processing",
+      "invoice verification",
+      "bill processing",
+      "payment processing",
+      "vendor payment"
+    ]
+  },
+  {
+    name: "P2P",
+    weight: 25,
+    keywords: [
+      "procure to pay",
+      "procure-to-pay",
+      "p2p",
+      "purchase order",
+      "goods receipt",
+      "grn",
+      "three way match",
+      "three-way match"
+    ]
+  },
+  {
+    name: "SAP",
+    weight: 20,
+    keywords: [
+      "sap",
+      "sap mm",
+      "sap fico",
+      "miro",
+      "migo",
+      "f-53"
+    ]
+  },
+  {
+    name: "Excel",
+    weight: 15,
+    keywords: [
+      "excel",
+      "vlookup",
+      "mis reporting",
+      "spreadsheet",
+      "reporting"
+    ]
+  },
+  {
+    name: "Finance Operations",
+    weight: 10,
+    keywords: [
+      "finance operations",
+      "emd",
+      "payment documentation",
+      "reconciliation",
+      "accounts assistant"
+    ]
+  }
+];
+
 function resumeMatch(job) {
   const content = [
     job.title,
@@ -644,33 +708,31 @@ function resumeMatch(job) {
     job.company
   ].join(" ").toLowerCase();
 
-  const keywords = [
-    "accounts payable",
-    "procure to pay",
-    "p2p",
-    "invoice processing",
-    "invoice verification",
-    "vendor payment",
-    "sap",
-    "finance operations",
-    "accounts",
-    "reconciliation",
-    "payment processing",
-    "procurement"
-  ];
+  let totalScore = 0;
+  const matched = [];
+  const missing = [];
 
-  const matched = keywords.filter(keyword =>
-    content.includes(keyword)
-  );
+  RESUME_SKILL_GROUPS.forEach(group => {
+    const found = group.keywords.filter(keyword =>
+      content.includes(keyword)
+    );
 
-  const score = Math.min(
-    95,
-    Math.round((matched.length / 7) * 100)
-  );
+    const groupScore =
+      (found.length / group.keywords.length) * group.weight;
+
+    totalScore += groupScore;
+
+    if (found.length) {
+      matched.push(group.name);
+    } else {
+      missing.push(group.name);
+    }
+  });
 
   return {
-    score,
-    matched
+    score: Math.round(totalScore),
+    matched,
+    missing
   };
 }
 
