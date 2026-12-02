@@ -703,10 +703,10 @@ const RESUME_SKILL_GROUPS = [
 
 function classifyExperience(job) {
   const content = [
-    job.title,
-    job.description,
-    job.category
-  ].join(" ").toLowerCase();
+  job.title,
+  job.description,
+  job.category
+].join(" ").toLowerCase();
 
   if (/fresher|freshers|no experience|without experience/.test(content)) {
     return "Fresher";
