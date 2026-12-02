@@ -1,3 +1,8 @@
+// RAMANAN AI – CAREER ASSISTANT | VERSION 2.1.0
+// Adds experience-text review, transparent resume keyword match estimates,
+// and employer official-careers discovery links. Does not auto-apply.
+
+
 const KEY = "ramanan_ai_jobs_v1";
 const API = "https://ramanan-ai-job-search.ramanank333.workers.dev";
 const TOKEN_KEY = "ramanan_ai_session";
@@ -174,6 +179,7 @@ function render() {
         <div>
           <h4>${esc(j.title)} · ${esc(j.company)}</h4>
           <p>
+          
             ${esc(j.location || "Location not listed")}
             ${j.salary ? " · " + esc(j.salary) : ""}
             ${j.jobid ? " · ID " + esc(j.jobid) : ""}
@@ -381,7 +387,8 @@ platformSearch.innerHTML = `
   <h3>Search Other Job Platforms</h3>
   <p>
     Search links open the selected platform or official employer career pages.
-    These are discovery links, not direct portal API integrations. Verify each vacancy on its original website.
+    These are discovery links, not direct portal API integrations.
+    Verify each vacancy on its original website.
   </p>
   <div id="platformLinks"></div>
 `;
@@ -450,37 +457,59 @@ function suitable(job) {
   const senior =
     /\bsenior\b|\bsr\.?\b|supervisor|supervisory|manager|team lead|team leader|director|head of|vice president|lead consultant|principal|chief/i.test(title);
 
-  return relevant &&
-    !senior &&
-    job.experienceSuitable !== false;
+  return relevant && !senior;
 }
 
-// OPTIONAL FILTERS: only use salary/experience data actually supplied by the source.
+// SALARY FILTER
+
 function salaryValue(job) {
   const min = Number(job.salary_min);
   const max = Number(job.salary_max);
+
   if (Number.isFinite(min) && min > 0) return min;
   if (Number.isFinite(max) && max > 0) return max;
+
   const raw = String(job.salary || "").replace(/,/g, "");
   const lakh = raw.match(/(?:₹|rs\.?\s*)?([0-9]+(?:\.[0-9]+)?)\s*l(?:pa|akh)?/i);
+
   if (lakh) return Number(lakh[1]) * 100000;
+
   return null;
 }
+
+// EXPERIENCE REVIEW
 
 function experienceFits(job) {
-  const value = String(job.experienceLabel || job.experience || job.description || "");
+  const value = String(
+    job.experienceLabel ||
+    job.experience ||
+    job.description ||
+    ""
+  );
+
   if (!value) return null;
+
   const text = value.toLowerCase();
-  if (/\b(3|4|5|6|7|8|9|10)\s*\+?\s*(years?|yrs?)\b/.test(text)) return false;
-  const range = text.match(/(\d+)\s*(?:-|to)\s*(\d+)\s*(years?|yrs?)/);
+
+  if (/\b(3|4|5|6|7|8|9|10)\s*\+?\s*(years?|yrs?)\b/.test(text)) {
+    return false;
+  }
+
+  const range = text.match(
+    /(\d+)\s*(?:-|to)\s*(\d+)\s*(years?|yrs?)/
+  );
+
   if (range && Number(range[2]) > 2) return false;
-  if (/fresher|entry.level|0\s*(?:-|to)\s*2\s*(years?|yrs?)|1\s*(?:-|to)\s*2\s*(years?|yrs?)/.test(text)) return true;
+
+  if (/fresher|entry.level|0\s*(?:-|to)\s*2\s*(years?|yrs?)|1\s*(?:-|to)\s*2\s*(years?|yrs?)/.test(text)) {
+    return true;
+  }
+
   return null;
 }
 
-// SAFE SEARCH DUPLICATE DETECTION
-// Exact duplicates are removed. Similar titles from the same employer are
-// retained and labelled so the user can decide whether they are the same role.
+// DUPLICATE DETECTION
+
 function normalizeJobTitle(value) {
   return String(value || "")
     .toLowerCase()
@@ -494,8 +523,11 @@ function normalizeJobTitle(value) {
 function titleSimilarity(first, second) {
   const a = new Set(normalizeJobTitle(first).split(" ").filter(Boolean));
   const b = new Set(normalizeJobTitle(second).split(" ").filter(Boolean));
+
   if (!a.size || !b.size) return 0;
+
   const shared = [...a].filter(word => b.has(word)).length;
+
   return shared / (a.size + b.size - shared);
 }
 
@@ -507,10 +539,15 @@ function sameEmployer(first, second) {
 function exactDuplicate(first, second) {
   const firstId = String(first.jobid || "").trim();
   const secondId = String(second.jobid || "").trim();
+
   if (firstId && secondId && firstId === secondId) return true;
 
-  const firstUrl = String(first.url || "").trim().replace(/[?#].*$/, "").replace(/\/$/, "");
-  const secondUrl = String(second.url || "").trim().replace(/[?#].*$/, "").replace(/\/$/, "");
+  const firstUrl = String(first.url || "")
+    .trim().replace(/[?#].*$/, "").replace(/\/$/, "");
+
+  const secondUrl = String(second.url || "")
+    .trim().replace(/[?#].*$/, "").replace(/\/$/, "");
+
   if (firstUrl && secondUrl && firstUrl === secondUrl) return true;
 
   return sameEmployer(first, second) &&
@@ -519,14 +556,18 @@ function exactDuplicate(first, second) {
 
 function removeExactSearchDuplicates(items) {
   const newestFirst = [...items].sort((a, b) =>
-    (Date.parse(b.created || "") || 0) - (Date.parse(a.created || "") || 0)
+    (Date.parse(b.created || "") || 0) -
+    (Date.parse(a.created || "") || 0)
   );
+
   const kept = [];
+
   for (const item of newestFirst) {
     if (!kept.some(existing => exactDuplicate(existing, item))) {
       kept.push(item);
     }
   }
+
   return kept;
 }
 
@@ -539,12 +580,11 @@ function hasPossibleDuplicate(job, allItems) {
   );
 }
 
-// DUPLICATE CHECK IN THE APPLICATION TRACKER
+// TRACKER DUPLICATE CHECK
 
 function isDuplicate(job) {
   return jobs.some(existing =>
-    (job.jobid &&
-      String(existing.jobid) === String(job.jobid)) ||
+    (job.jobid && String(existing.jobid) === String(job.jobid)) ||
     (job.url && existing.url === job.url) ||
     (
       existing.company === job.company &&
@@ -569,180 +609,295 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// CLOUDFLARE / ADZUNA SEARCH WITH LOGIN
+// SEARCH ONE TERM
 
 async function searchOneTerm(term, city) {
-  const url =
-    `${API}/search?q=${encodeURIComponent(term)}` +
-    `&where=${encodeURIComponent(city)}`;
+  const params = new URLSearchParams({
+    q: term,
+    where: city
+  });
 
-  const response = await authorizedFetch(url);
-  const data = await response.json().catch(() => ({}));
+  const response = await authorizedFetch(
+    `${API}/search?${params.toString()}`
+  );
 
   if (!response.ok) {
-    throw new Error(
-      data.error || `HTTP ${response.status}`
-    );
+    throw new Error(`Search failed for ${term}`);
   }
 
-  if (!Array.isArray(data.jobs)) {
-    throw new Error("Invalid search response");
-  }
+  const data = await response.json();
 
-  return data.jobs;
+  return Array.isArray(data.results)
+    ? data.results
+    : Array.isArray(data.jobs)
+      ? data.jobs
+      : [];
+}
+
+// VERSION 2.1 — RESUME MATCH ESTIMATE
+
+function resumeMatch(job) {
+  const content = [
+    job.title,
+    job.description,
+    job.category,
+    job.company
+  ].join(" ").toLowerCase();
+
+  const keywords = [
+    "accounts payable",
+    "procure to pay",
+    "p2p",
+    "invoice processing",
+    "invoice verification",
+    "vendor payment",
+    "sap",
+    "finance operations",
+    "accounts",
+    "reconciliation",
+    "payment processing",
+    "procurement"
+  ];
+
+  const matched = keywords.filter(keyword =>
+    content.includes(keyword)
+  );
+
+  const score = Math.min(
+    95,
+    Math.round((matched.length / 7) * 100)
+  );
+
+  return {
+    score,
+    matched
+  };
+}
+
+// EMPLOYER CAREER PAGE DISCOVERY
+
+function employerCareersUrl(job) {
+  const company = String(job.company || "").trim();
+
+  if (!company) return "";
+
+  return "https://www.google.com/search?q=" +
+    encodeURIComponent(`${company} official careers jobs`);
+}
+
+function experienceReview(job) {
+  const result = experienceFits(job);
+
+  if (result === false) return "3+ years may be required";
+  if (result === true) return "Fresher / 0–2 years indicated";
+
+  return "Not confirmed — check job description";
 }
 
 // SEARCH BUTTON
 
-$("#liveSearchBtn").onclick = async () => {
-  const button = $("#liveSearchBtn");
-  const message = $("#liveMessage");
+$("#liveSearchBtn").addEventListener("click", async () => {
+  const city = $("#liveCity").value;
+  const role = $("#liveRole").value;
+  const postedWithin = $("#postedWithin").value;
+  const salaryFilter = $("#salaryFilter").value;
+  const experienceFilter = $("#experienceFilter").value;
+
   const results = $("#liveResults");
 
-  const city = $("#liveCity").value;
-  const selectedRole = $("#liveRole").value;
-
-  const terms = selectedRole === "All relevant roles"
-    ? SEARCH_TERMS
-    : [selectedRole];
-
-  button.disabled = true;
-  message.textContent = "Checking login and searching vacancies...";
-  results.innerHTML = "";
+  results.innerHTML = "<p>Searching matching vacancies...</p>";
 
   try {
-    await getToken();
+    const terms = role === "All relevant roles"
+      ? SEARCH_TERMS
+      : [role];
 
-    const allJobs = [];
-    const failures = [];
+    let collected = [];
 
-    for (let index = 0; index < terms.length; index++) {
-      const term = terms[index];
-
-      message.textContent =
-        `Searching ${index + 1} of ${terms.length}: ${term}`;
-
+    for (const term of terms) {
       try {
         const found = await searchOneTerm(term, city);
-        allJobs.push(...found);
+        collected.push(...found);
       } catch (error) {
-        failures.push(`${term}: ${error.message}`);
-
-        if (/login|required|expired|401/i.test(error.message)) {
-          throw error;
-        }
+        console.warn(error);
       }
 
-      if (index < terms.length - 1) {
-        await wait(350);
-      }
+      await wait(150);
     }
 
-    if (!allJobs.length) {
-      throw new Error(
-        failures.join("; ") || "No jobs returned"
+    let matches = removeExactSearchDuplicates(collected)
+      .filter(job => suitable(job));
+
+    // POSTING DATE FILTER
+
+    if (postedWithin !== "Any time") {
+      const days = Number(postedWithin);
+      const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+
+      matches = matches.filter(job => {
+        const date = Date.parse(job.created || "");
+        return Number.isFinite(date) && date >= cutoff;
+      });
+    }
+
+    // SALARY FILTER
+    // Undisclosed salaries remain visible for manual verification.
+
+    if (salaryFilter !== "Any salary") {
+      const minimum = Number(salaryFilter);
+
+      matches = matches.filter(job => {
+        const salary = salaryValue(job);
+        return salary === null || salary >= minimum;
+      });
+    }
+
+    // EXPERIENCE FILTER
+
+    if (experienceFilter === "0–2 years only") {
+      matches = matches.filter(job =>
+        experienceFits(job) !== false
       );
     }
 
-    // Remove only confirmed duplicates; do not discard similar roles.
-    const uniqueJobs = removeExactSearchDuplicates(allJobs);
-
-    const hours = Number($("#postedWithin").value || 720);
-    const now = Date.now();
-    const cutoff = now - hours * 60 * 60 * 1000;
-
-    const minimumSalary = $("#salaryFilter").value === "any"
-      ? null
-      : Number($("#salaryFilter").value);
-    const experienceMode = $("#experienceFilter").value;
-
-    const matches = uniqueJobs.filter(job => {
-      const posted = Date.parse(job.created || "");
-      const salary = salaryValue(job);
-      const experience = experienceFits(job);
-      // Keep vacancies with undisclosed salary; user must verify salary
-      // on the employer's original vacancy page. Exclude only disclosed
-      // salaries that are below the selected minimum.
-      const salaryPass = minimumSalary === null ||
-        salary === null ||
-        salary >= minimumSalary;
-      const experiencePass = experienceMode !== "0-2" || experience !== false;
-
-      return suitable(job) &&
-        Number.isFinite(posted) &&
-        posted <= now &&
-        posted >= cutoff &&
-        salaryPass &&
-        experiencePass;
-    }).sort((a, b) =>
-      Date.parse(b.created) - Date.parse(a.created)
+    matches = matches.sort((a, b) =>
+      (Date.parse(b.created || "") || 0) -
+      (Date.parse(a.created || "") || 0)
     );
 
     if (!matches.length) {
-      const period = hours === 24
-        ? "24-hour"
-        : hours === 168
-          ? "7-day"
-          : "30-day";
-
-      message.textContent =
-        `Search completed, but no matching vacancies were found ` +
-        `in the selected ${period} period.` +
-        (failures.length
-          ? ` ${failures.length} searches failed.`
-          : "");
-
+      results.innerHTML =
+        "<p>No matching vacancies found. Try another location, role or date range.</p>";
       return;
     }
 
-    message.textContent =
-      `${matches.length} matching jobs found. ` +
-      "Review each vacancy before applying.";
+    results.innerHTML = `
+      <p class="search-count">
+        ${matches.length} matching vacancies found
+      </p>
 
-    results.innerHTML = matches.map((job, index) => `
-      <article class="job">
-        <div>
-          <h4>${esc(job.title)} · ${esc(job.company)}</h4>
+      ${matches.map(job => {
+        const match = resumeMatch(job);
+        const experience = experienceReview(job);
+        const salary = salaryValue(job);
+        const possibleDuplicate = hasPossibleDuplicate(job, matches);
 
-          <p>
-            ${esc(job.location || "Location not listed")}
-            · ${esc(job.salary || "Salary not disclosed — verify with employer")}
-          </p>
+        return `
+          <article class="job">
+            <h4>${esc(job.title || "Job title not listed")}</h4>
 
-          <p>${esc(job.created || "")}</p>
-
-          <p>
-            Experience:
-            ${esc(job.experienceLabel || "Verify with employer")}
-          </p>
-
-          ${hasPossibleDuplicate(job, matches) ? `
-            <p class="duplicate-warning" role="note">
-              Possible duplicate: similar vacancy from the same employer.
-              Compare the job description and job ID before applying.
+            <p>
+              <strong>${esc(job.company || "Company not listed")}</strong>
             </p>
-          ` : ""}
 
-          ${job.url ? `
-            <a class="open-link"
-              href="${safeUrl(job.url)}"
-              target="_blank"
-              rel="noopener">
-              View vacancy ↗
-            </a>
-          ` : ""}
-        </div>
+            <p>${esc(job.location || city)}</p>
 
-        <button type="button"
-          class="secondary"
-          data-import="${index}">
-          Add to tracker
-        </button>
-      </article>
-    `).join("");
+            <p>
+              Salary:
+              ${salary === null
+                ? "Not disclosed — verify with employer"
+                : "₹" + Math.round(salary).toLocaleString("en-IN") + " onwards"}
+            </p>
 
-    results.querySelectorAll("[data-import]").forEach(button => {
-      button.onclick = () => {
-        const job = matches[Number(button.dataset.import)];
+            <p>Experience review: ${esc(experience)}</p>
 
-        i
+            <p>
+              Resume keyword match estimate:
+              <strong>${match.score}%</strong>
+            </p>
+
+            <p>
+              Matched keywords:
+              ${esc(match.matched.slice(0, 5).join(", ") || "Limited information available")}
+            </p>
+
+            ${possibleDuplicate
+              ? `<p>Possible duplicate — please compare before applying.</p>`
+              : ""}
+
+            <p>
+              <a href="${esc(job.url || "#")}" target="_blank" rel="noopener">
+                View original vacancy
+              </a>
+            </p>
+
+            <p>
+              <a href="${esc(employerCareersUrl(job))}" target="_blank" rel="noopener">
+                Find employer's official careers page
+              </a>
+            </p>
+
+            <button
+              class="add-search-job"
+              data-jobid="${esc(job.jobid || "")}"
+              data-url="${esc(job.url || "")}"
+            >
+              Add to tracker
+            </button>
+          </article>
+        `;
+      }).join("")}
+    `;
+
+    results.querySelectorAll(".add-search-job").forEach(button => {
+      button.addEventListener("click", () => {
+        const job = matches.find(item =>
+          String(item.jobid || "") === button.dataset.jobid ||
+          String(item.url || "") === button.dataset.url
+        );
+
+        if (!job) return;
+
+        if (addJob(job)) {
+          localStorage.setItem(KEY, JSON.stringify(jobs));
+          render();
+          button.textContent = "Added to tracker";
+          button.disabled = true;
+        } else {
+          button.textContent = "Already in tracker";
+          button.disabled = true;
+        }
+      });
+    });
+
+  } catch (error) {
+    console.error(error);
+    results.innerHTML =
+      "<p>Search could not be completed. Please check your login and try again.</p>";
+  }
+});
+
+// IMPORT JOBS
+
+$("#importBtn")?.addEventListener("click", async () => {
+  try {
+    const response = await fetch("jobs.json");
+
+    if (!response.ok) {
+      throw new Error("Could not load jobs.json");
+    }
+
+    const data = await response.json();
+    const imported = Array.isArray(data) ? data : [];
+
+    let added = 0;
+
+    imported.forEach(job => {
+      if (addJob(job)) added++;
+    });
+
+    localStorage.setItem(KEY, JSON.stringify(jobs));
+    render();
+
+    alert(`${added} new jobs imported.`);
+  } catch (error) {
+    alert("Import failed. Please try again.");
+    console.error(error);
+  }
+});
+
+// INITIAL RENDER
+
+render();
+                              
+          
