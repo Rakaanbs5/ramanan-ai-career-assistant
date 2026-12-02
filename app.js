@@ -848,6 +848,7 @@ $("#liveSearchBtn").addEventListener("click", async () => {
 
       ${matches.map(job => {
         const match = resumeMatch(job);
+        const experienceLevel = classifyExperience(job);
         const experience = experienceReview(job);
         const salary = salaryValue(job);
         const possibleDuplicate = hasPossibleDuplicate(job, matches);
