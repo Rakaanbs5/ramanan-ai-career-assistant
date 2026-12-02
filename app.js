@@ -754,7 +754,7 @@ $("#liveSearchBtn").addEventListener("click", async () => {
 
     // EXPERIENCE FILTER
 
-    if (experienceFilter === "0–2 years only") {
+    if (experienceFilter === "0-2") {
       matches = matches.filter(job =>
         experienceFits(job) !== false
       );
