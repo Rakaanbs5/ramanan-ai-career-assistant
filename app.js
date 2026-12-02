@@ -478,7 +478,68 @@ function experienceFits(job) {
   return null;
 }
 
-// DUPLICATE CHECK
+// SAFE SEARCH DUPLICATE DETECTION
+// Exact duplicates are removed. Similar titles from the same employer are
+// retained and labelled so the user can decide whether they are the same role.
+function normalizeJobTitle(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\b(the|and|for|of|in|at|to|with|a|an)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function titleSimilarity(first, second) {
+  const a = new Set(normalizeJobTitle(first).split(" ").filter(Boolean));
+  const b = new Set(normalizeJobTitle(second).split(" ").filter(Boolean));
+  if (!a.size || !b.size) return 0;
+  const shared = [...a].filter(word => b.has(word)).length;
+  return shared / (a.size + b.size - shared);
+}
+
+function sameEmployer(first, second) {
+  return String(first.company || "").trim().toLowerCase() ===
+    String(second.company || "").trim().toLowerCase();
+}
+
+function exactDuplicate(first, second) {
+  const firstId = String(first.jobid || "").trim();
+  const secondId = String(second.jobid || "").trim();
+  if (firstId && secondId && firstId === secondId) return true;
+
+  const firstUrl = String(first.url || "").trim().replace(/[?#].*$/, "").replace(/\/$/, "");
+  const secondUrl = String(second.url || "").trim().replace(/[?#].*$/, "").replace(/\/$/, "");
+  if (firstUrl && secondUrl && firstUrl === secondUrl) return true;
+
+  return sameEmployer(first, second) &&
+    normalizeJobTitle(first.title) === normalizeJobTitle(second.title);
+}
+
+function removeExactSearchDuplicates(items) {
+  const newestFirst = [...items].sort((a, b) =>
+    (Date.parse(b.created || "") || 0) - (Date.parse(a.created || "") || 0)
+  );
+  const kept = [];
+  for (const item of newestFirst) {
+    if (!kept.some(existing => exactDuplicate(existing, item))) {
+      kept.push(item);
+    }
+  }
+  return kept;
+}
+
+function hasPossibleDuplicate(job, allItems) {
+  return allItems.some(other =>
+    other !== job &&
+    sameEmployer(job, other) &&
+    !exactDuplicate(job, other) &&
+    titleSimilarity(job.title, other.title) >= 0.5
+  );
+}
+
+// DUPLICATE CHECK IN THE APPLICATION TRACKER
 
 function isDuplicate(job) {
   return jobs.some(existing =>
@@ -583,12 +644,8 @@ $("#liveSearchBtn").onclick = async () => {
       );
     }
 
-    const uniqueJobs = [...new Map(
-      allJobs.map(job => [
-        job.jobid || job.url || `${job.company}|${job.title}`,
-        job
-      ])
-    ).values()];
+    // Remove only confirmed duplicates; do not discard similar roles.
+    const uniqueJobs = removeExactSearchDuplicates(allJobs);
 
     const hours = Number($("#postedWithin").value || 720);
     const now = Date.now();
@@ -659,6 +716,13 @@ $("#liveSearchBtn").onclick = async () => {
             ${esc(job.experienceLabel || "Verify with employer")}
           </p>
 
+          ${hasPossibleDuplicate(job, matches) ? `
+            <p class="duplicate-warning" role="note">
+              Possible duplicate: similar vacancy from the same employer.
+              Compare the job description and job ID before applying.
+            </p>
+          ` : ""}
+
           ${job.url ? `
             <a class="open-link"
               href="${safeUrl(job.url)}"
@@ -681,78 +745,4 @@ $("#liveSearchBtn").onclick = async () => {
       button.onclick = () => {
         const job = matches[Number(button.dataset.import)];
 
-        if (job && addJob(job)) {
-          save();
-          button.textContent = "Added";
-        } else {
-          button.textContent = "Already added";
-        }
-
-        button.disabled = true;
-      };
-    });
-
-    if (failures.length) {
-      message.textContent +=
-        ` Note: ${failures.length} search terms could not be completed.`;
-    }
-
-  } catch (error) {
-    message.textContent = `Search failed: ${error.message}`;
-
-  } finally {
-    button.disabled = false;
-  }
-};
-
-// IMPORT JOBS FROM jobs.json
-
-const importButton = document.createElement("button");
-importButton.textContent = "Import Jobs";
-importButton.className = "secondary";
-importButton.id = "importJobs";
-
-$("#addJobTop").insertAdjacentElement("afterend", importButton);
-
-importButton.onclick = async () => {
-  importButton.disabled = true;
-  importButton.textContent = "Importing...";
-
-  try {
-    const response = await fetch(
-      `./jobs.json?updated=${Date.now()}`,
-      { cache: "no-store" }
-    );
-
-    if (!response.ok) {
-      throw new Error(`Could not load jobs.json: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data.jobs)) {
-      throw new Error("Invalid jobs.json format");
-    }
-
-    let added = 0;
-
-    for (const item of data.jobs) {
-      if (!item.company || !item.title) continue;
-      if (addJob(item)) added++;
-    }
-
-    save();
-    alert(`${added} new job(s) imported.`);
-
-  } catch (error) {
-    alert(`Import failed: ${error.message}`);
-
-  } finally {
-    importButton.disabled = false;
-    importButton.textContent = "Import Jobs";
-  }
-};
-
-render();
-
-  
+        i
