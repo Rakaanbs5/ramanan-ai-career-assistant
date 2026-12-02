@@ -665,16 +665,16 @@ const RESUME_SKILL_GROUPS = [
     ]
   },
   {
-    name: "SAP",
-    weight: 20,
-    keywords: [
-      "sap",
-      "sap mm",
-      "sap fico",
-      "miro",
-      "migo",
-      "f-53"
-    ]
+  name: "SAP",
+  weight: 20,
+  keywords: [
+    "sap mm",
+    "sap fico",
+    "sap",
+    "miro",
+    "migo",
+    "f-53"
+  ]
   },
   {
     name: "Excel",
