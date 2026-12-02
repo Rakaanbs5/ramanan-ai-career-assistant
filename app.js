@@ -1,4 +1,3 @@
-
 const KEY = "ramanan_ai_jobs_v1";
 const API = "https://ramanan-ai-job-search.ramanank333.workers.dev";
 const TOKEN_KEY = "ramanan_ai_session";
@@ -351,6 +350,18 @@ searchPanel.innerHTML = `
     <option value="720" selected>Posted in last 30 days</option>
   </select>
 
+  <select id="salaryFilter" aria-label="Salary filter">
+    <option value="any">Any salary / not disclosed</option>
+    <option value="250000">At least ₹2.5 LPA</option>
+    <option value="300000">At least ₹3 LPA</option>
+    <option value="350000">At least ₹3.5 LPA</option>
+  </select>
+
+  <select id="experienceFilter" aria-label="Experience filter">
+    <option value="any">Experience: verify / any</option>
+    <option value="0-2">0–2 years only (where disclosed)</option>
+  </select>
+
   <button id="liveSearchBtn" type="button">
     Search live jobs
   </button>
@@ -359,7 +370,7 @@ searchPanel.innerHTML = `
   <div id="liveResults"></div>
 `;
 
-$("#search-area").appendChild(searchPanel);
+$("#jobs").parentElement.insertBefore(searchPanel, $("#jobs"));
 
 // MULTI-PLATFORM SEARCH SHORTCUTS
 
@@ -369,8 +380,8 @@ platformSearch.id = "platformSearch";
 platformSearch.innerHTML = `
   <h3>Search Other Job Platforms</h3>
   <p>
-    Open job searches on other platforms.
-    Review vacancies on the original website.
+    Search links open the selected platform or official employer career pages.
+    These are discovery links, not direct portal API integrations. Verify each vacancy on its original website.
   </p>
   <div id="platformLinks"></div>
 `;
@@ -392,7 +403,8 @@ function updatePlatformLinks() {
     { name: "Indeed", domain: "site:in.indeed.com" },
     { name: "Glassdoor", domain: "site:glassdoor.co.in" },
     { name: "Foundit", domain: "site:foundit.in" },
-    { name: "Company Career Websites", domain: "" }
+    { name: "Official Company Career Sites", domain: "careers OR jobs" },
+    { name: "Company Career Pages (Google Jobs search)", domain: "" }
   ];
 
   $("#platformLinks").innerHTML = platforms.map(platform => {
@@ -441,6 +453,29 @@ function suitable(job) {
   return relevant &&
     !senior &&
     job.experienceSuitable !== false;
+}
+
+// OPTIONAL FILTERS: only use salary/experience data actually supplied by the source.
+function salaryValue(job) {
+  const min = Number(job.salary_min);
+  const max = Number(job.salary_max);
+  if (Number.isFinite(min) && min > 0) return min;
+  if (Number.isFinite(max) && max > 0) return max;
+  const raw = String(job.salary || "").replace(/,/g, "");
+  const lakh = raw.match(/(?:₹|rs\.?\s*)?([0-9]+(?:\.[0-9]+)?)\s*l(?:pa|akh)?/i);
+  if (lakh) return Number(lakh[1]) * 100000;
+  return null;
+}
+
+function experienceFits(job) {
+  const value = String(job.experienceLabel || job.experience || job.description || "");
+  if (!value) return null;
+  const text = value.toLowerCase();
+  if (/\b(3|4|5|6|7|8|9|10)\s*\+?\s*(years?|yrs?)\b/.test(text)) return false;
+  const range = text.match(/(\d+)\s*(?:-|to)\s*(\d+)\s*(years?|yrs?)/);
+  if (range && Number(range[2]) > 2) return false;
+  if (/fresher|entry.level|0\s*(?:-|to)\s*2\s*(years?|yrs?)|1\s*(?:-|to)\s*2\s*(years?|yrs?)/.test(text)) return true;
+  return null;
 }
 
 // DUPLICATE CHECK
@@ -559,13 +594,25 @@ $("#liveSearchBtn").onclick = async () => {
     const now = Date.now();
     const cutoff = now - hours * 60 * 60 * 1000;
 
+    const minimumSalary = $("#salaryFilter").value === "any"
+      ? null
+      : Number($("#salaryFilter").value);
+    const experienceMode = $("#experienceFilter").value;
+
     const matches = uniqueJobs.filter(job => {
       const posted = Date.parse(job.created || "");
+      const salary = salaryValue(job);
+      const experience = experienceFits(job);
+      const salaryPass = minimumSalary === null ||
+        (salary !== null && salary >= minimumSalary);
+      const experiencePass = experienceMode !== "0-2" || experience !== false;
 
       return suitable(job) &&
         Number.isFinite(posted) &&
         posted <= now &&
-        posted >= cutoff;
+        posted >= cutoff &&
+        salaryPass &&
+        experiencePass;
     }).sort((a, b) =>
       Date.parse(b.created) - Date.parse(a.created)
     );
@@ -703,4 +750,5 @@ importButton.onclick = async () => {
 };
 
 render();
-  
+
+      
