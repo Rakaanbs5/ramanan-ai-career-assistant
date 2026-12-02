@@ -951,18 +951,18 @@ matches = matches.sort((a, b) => {
         }
       });
     });
-
   
-} catch (error) {
-  console.error("Ramanan AI Search Error:", error);
+  } catch (error) {
+    console.error("Ramanan AI Search Error:", error);
 
-  results.innerHTML = `
-    <p>Search error:</p>
-    <p>${esc(error.message || "Unknown error")}</p>
-  `;
+    results.innerHTML = `
+      <p>Search error:</p>
+      <p>${esc(error.message || "Unknown error")}</p>
+    `;
   }
-  
+});
 
+  
 // IMPORT JOBS
 
 $("#importBtn")?.addEventListener("click", async () => {
