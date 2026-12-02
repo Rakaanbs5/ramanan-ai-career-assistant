@@ -881,6 +881,11 @@ $("#liveSearchBtn").addEventListener("click", async () => {
               Matched keywords:
               ${esc(match.matched.slice(0, 5).join(", ") || "Limited information available")}
             </p>
+            
+            <p>
+              Experience level:
+             <strong>${esc(experienceLevel)}</strong>
+            </p>
 
             ${possibleDuplicate
               ? `<p>Possible duplicate — please compare before applying.</p>`
