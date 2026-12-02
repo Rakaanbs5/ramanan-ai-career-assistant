@@ -1,9 +1,11 @@
 
 const KEY = "ramanan_ai_jobs_v1";
 const API = "https://ramanan-ai-job-search.ramanank333.workers.dev";
+const TOKEN_KEY = "ramanan_ai_session";
 const $ = s => document.querySelector(s);
 
 let jobs = [];
+let authToken = sessionStorage.getItem(TOKEN_KEY) || "";
 
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || "[]");
@@ -13,12 +15,14 @@ try {
 }
 
 const EXCLUDED = [
-  "HCLTech", "Flex", "Cognizant", "Standard Chartered",
+  "HCLTech", "HCL Technologies", "Flex",
+  "Cognizant", "Standard Chartered",
   "TVS Electronics", "Accenture", "Capgemini",
-  "Teleperformance", "Gradiant", "DHL", "IBM", "EXL",
-  "Wipro", "CMA CGM", "Maersk", "EY", "GEODIS",
-  "Asbri", "Alldigi", "DLF", "Willware",
-  "White House Business Solutions"
+  "Teleperformance", "Gradiant", "DHL", "IBM",
+  "EXL", "Wipro", "CMA CGM", "Maersk", "EY",
+  "GEODIS", "Asbri", "Alldigi", "DLF",
+  "Willware", "White House Business Solutions",
+  "GoGoX"
 ];
 
 const CITIES = [
@@ -67,6 +71,69 @@ function safeUrl(value) {
 function newId() {
   return globalThis.crypto?.randomUUID?.() ||
     `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+// AUTHENTICATION
+
+function clearLogin() {
+  authToken = "";
+  sessionStorage.removeItem(TOKEN_KEY);
+}
+
+async function login() {
+  const password = prompt("Enter your Ramanan AI app password:");
+
+  if (!password) {
+    throw new Error("Login cancelled.");
+  }
+
+  const response = await fetch(`${API}/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json"
+    },
+    body: JSON.stringify({ password })
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok || !data.token) {
+    throw new Error(data.error || "Login failed.");
+  }
+
+  authToken = data.token;
+  sessionStorage.setItem(TOKEN_KEY, authToken);
+
+  return authToken;
+}
+
+async function getToken() {
+  if (authToken) return authToken;
+  return login();
+}
+
+async function authorizedFetch(url, options = {}) {
+  let token = await getToken();
+
+  const sendRequest = () => fetch(url, {
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json"
+    }
+  });
+
+  let response = await sendRequest();
+
+  if (response.status === 401) {
+    clearLogin();
+    token = await login();
+    response = await sendRequest();
+  }
+
+  return response;
 }
 
 // JOB TRACKER
@@ -317,34 +384,15 @@ function updatePlatformLinks() {
     ? "Accounts Payable OR P2P OR Invoice Processing OR Finance"
     : $("#liveRole").value;
 
-  const query =
-    `${role} ${city} fresher OR 0-2 years`;
+  const query = `${role} ${city} fresher OR 0-2 years`;
 
   const platforms = [
-    {
-      name: "LinkedIn",
-      domain: "site:linkedin.com/jobs"
-    },
-    {
-      name: "Naukri",
-      domain: "site:naukri.com"
-    },
-    {
-      name: "Indeed",
-      domain: "site:in.indeed.com"
-    },
-    {
-      name: "Glassdoor",
-      domain: "site:glassdoor.co.in"
-    },
-    {
-      name: "Foundit",
-      domain: "site:foundit.in"
-    },
-    {
-      name: "Company Career Websites",
-      domain: ""
-    }
+    { name: "LinkedIn", domain: "site:linkedin.com/jobs" },
+    { name: "Naukri", domain: "site:naukri.com" },
+    { name: "Indeed", domain: "site:in.indeed.com" },
+    { name: "Glassdoor", domain: "site:glassdoor.co.in" },
+    { name: "Foundit", domain: "site:foundit.in" },
+    { name: "Company Career Websites", domain: "" }
   ];
 
   $("#platformLinks").innerHTML = platforms.map(platform => {
@@ -370,7 +418,6 @@ function updatePlatformLinks() {
 
 $("#liveCity").addEventListener("change", updatePlatformLinks);
 $("#liveRole").addEventListener("change", updatePlatformLinks);
-
 updatePlatformLinks();
 
 // ROLE AND COMPANY FILTER
@@ -426,22 +473,19 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// CLOUDFLARE / ADZUNA SEARCH
+// CLOUDFLARE / ADZUNA SEARCH WITH LOGIN
 
 async function searchOneTerm(term, city) {
   const url =
     `${API}/search?q=${encodeURIComponent(term)}` +
     `&where=${encodeURIComponent(city)}`;
 
-  const response = await fetch(url, {
-    headers: { Accept: "application/json" }
-  });
-
+  const response = await authorizedFetch(url);
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(
-      data.details || data.error || `HTTP ${response.status}`
+      data.error || `HTTP ${response.status}`
     );
   }
 
@@ -467,10 +511,12 @@ $("#liveSearchBtn").onclick = async () => {
     : [selectedRole];
 
   button.disabled = true;
-  message.textContent = "Searching vacancies...";
+  message.textContent = "Checking login and searching vacancies...";
   results.innerHTML = "";
 
   try {
+    await getToken();
+
     const allJobs = [];
     const failures = [];
 
@@ -484,7 +530,11 @@ $("#liveSearchBtn").onclick = async () => {
         const found = await searchOneTerm(term, city);
         allJobs.push(...found);
       } catch (error) {
-        failures.push(error.message);
+        failures.push(`${term}: ${error.message}`);
+
+        if (/login|required|expired|401/i.test(error.message)) {
+          throw error;
+        }
       }
 
       if (index < terms.length - 1) {
@@ -539,7 +589,7 @@ $("#liveSearchBtn").onclick = async () => {
 
     message.textContent =
       `${matches.length} matching jobs found. ` +
-      "All searches completed. Review each vacancy before applying.";
+      "Review each vacancy before applying.";
 
     results.innerHTML = matches.map((job, index) => `
       <article class="job">
@@ -590,6 +640,11 @@ $("#liveSearchBtn").onclick = async () => {
         button.disabled = true;
       };
     });
+
+    if (failures.length) {
+      message.textContent +=
+        ` Note: ${failures.length} search terms could not be completed.`;
+    }
 
   } catch (error) {
     message.textContent = `Search failed: ${error.message}`;
@@ -648,3 +703,4 @@ importButton.onclick = async () => {
 };
 
 render();
+  
