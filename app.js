@@ -883,6 +883,11 @@ $("#liveSearchBtn").addEventListener("click", async () => {
             </p>
             
             <p>
+              Skill areas to check:
+              ${esc(match.missing.join(", ") || "No major gaps detected")}
+            </p>
+           
+            <p>
               Experience level:
              <strong>${esc(experienceLevel)}</strong>
             </p>
