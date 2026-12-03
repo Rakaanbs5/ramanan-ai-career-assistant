@@ -476,9 +476,10 @@ function experienceFits(job) {
   const value = String(job.experienceLabel || job.experience || job.description || "");
   if (!value) return null;
   const text = value.toLowerCase();
-  if (/\b(3|4|5|6|7|8|9|10)\s*\+?\s*(years?|yrs?)\b/.test(text)) return false;
   const range = text.match(/(\d+)\s*(?:-|to)\s*(\d+)\s*(years?|yrs?)/);
   if (range && Number(range[2]) > 2) return false;
+  const duration = text.match(/\b(\d+)\s*\+?\s*(years?|yrs?)\b/);
+  if (duration && Number(duration[1]) > 2) return false;
   if (/fresher|entry.level|0\s*(?:-|to)\s*2\s*(years?|yrs?)|1\s*(?:-|to)\s*2\s*(years?|yrs?)/.test(text)) return true;
   return null;
 }
@@ -501,7 +502,6 @@ function classifyExperience(job) {
   const text = source.toLowerCase();
   if (!text.trim()) return "Not disclosed";
   if (/fresher|entry[ -]?level|no experience/i.test(text)) return "Fresher";
-  if (/\b(?:3|4|5|6|7|8|9|10)\s*\+?\s*(?:years?|yrs?)\b/i.test(text)) return "3+ years";
   const range = text.match(/(\d+)\s*(?:-|to)\s*(\d+)\s*(?:years?|yrs?)/i);
   if (range) {
     const low = Number(range[1]), high = Number(range[2]);
@@ -510,6 +510,8 @@ function classifyExperience(job) {
     if (low <= 1 && high <= 2) return "1–2 years";
     if (high >= 3) return "3+ years";
   }
+  const duration = text.match(/\b(\d+)\s*\+?\s*(?:years?|yrs?)\b/i);
+  if (duration && Number(duration[1]) >= 3) return "3+ years";
   if (/\b1\s*\+\s*(?:years?|yrs?)\b/i.test(text)) return "1+ years — verify";
   return "Verify with employer";
 }
